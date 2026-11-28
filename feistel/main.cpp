@@ -22,7 +22,7 @@ int main()
     // (or derive the key from a passphrase with a proper KDF).
     const Bytes key = {'0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F'};
 
-    const std::string message = "Hello, Twofish! This text is longer than one block.";
+    const std::string message = "Generate random keys and test your cipher on multiple plaintexts.• Use plaintexts of varying lengths and contents.• Include edge cases such as: empty input, repeated patterns, odd-length messages, binaryata, etc.• Verify that decrypting the ciphertext recovers the original plaintext exactly.";
 
     Bytes cipher = encrypt_text(message, key);
     print_hex("ciphertext: ", cipher);
