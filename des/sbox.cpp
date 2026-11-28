@@ -6,6 +6,9 @@ namespace sbox
 {
     namespace detail
     {
+
+        const uint8_t SBOX_MASK = 0x3F;
+
         constexpr std::array<std::array<std::array<uint8_t, 16>, 4>, 8> S_BOXES = {{
             // S1
             {{
@@ -72,18 +75,32 @@ namespace sbox
             }}
         }};
 
+        uint8_t sbox_lookup(uint8_t x, size_t i)
+        {
+
+            uint8_t row = ((x & 0x20) >> 4) | (x & 0x01);
+            uint8_t col = (x >> 1) & 0x0F;
+
+            return S_BOXES[i][row][col];
+        }
 
     }
 
 
-    uint8_t sbox_lookup(uint8_t x, size_t i)
+    uint32_t substitute(uint64_t x)
     {
 
-        uint8_t row = ((x & 0x20) >> 4) | (x & 0x01);
-        uint8_t col = (x >> 1) & 0x0F;
+        uint32_t result = 0;
 
-        return detail::S_BOXES[i][row][col];
+        for (int i = 7; i > -1; i--)
+        {
+            uint8_t bit_mask = (x >> 6*i) & detail::SBOX_MASK;
+            result <<= 4;
+            int sbox_index = abs(7-1);
+            result |= detail::sbox_lookup(bit_mask, sbox_index);
+        }
 
+        return result;
     }
 
 

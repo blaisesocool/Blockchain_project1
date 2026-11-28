@@ -1,8 +1,7 @@
-//
-// Created by Dmytro Bykov on 25/11/2026.
-//
+#pragma once
+#include <cstdint>
 
-#ifndef BLOCKCHAIN_PROJECT1_SBOX_H
-#define BLOCKCHAIN_PROJECT1_SBOX_H
-
-#endif //BLOCKCHAIN_PROJECT1_SBOX_H
+namespace sbox
+{
+    uint32_t substitute(uint32_t x);
+}
