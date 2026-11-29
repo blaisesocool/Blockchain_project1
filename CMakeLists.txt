@@ -50,20 +50,27 @@ endif()
 
 option(BUILD_RSA "Build the RSA example (requires GMP)" ON)
 if(BUILD_RSA)
-    add_executable(rsa RSA/rsa.cpp)
-    target_compile_features(rsa PRIVATE cxx_std_11)
-
     # RSA needs the GMP big-integer library (brew install gmp)
     find_path(GMP_INCLUDE_DIR gmpxx.h HINTS /opt/homebrew/include /usr/local/include)
     find_library(GMP_LIB gmp HINTS /opt/homebrew/lib /usr/local/lib)
     find_library(GMPXX_LIB gmpxx HINTS /opt/homebrew/lib /usr/local/lib)
-    target_include_directories(rsa PRIVATE ${GMP_INCLUDE_DIR})
-    target_link_libraries(rsa PRIVATE ${GMPXX_LIB} ${GMP_LIB})
+
+    add_library(rsa_lib
+        RSA/rsa.cpp
+        RSA/signature.cpp
+        RSA/files.cpp
+    )
+    target_compile_features(rsa_lib PUBLIC cxx_std_11)
+    target_include_directories(rsa_lib PUBLIC RSA ${GMP_INCLUDE_DIR})
+    target_link_libraries(rsa_lib PUBLIC ${GMPXX_LIB} ${GMP_LIB})
+
+    add_executable(rsa RSA/main.cpp)
+    target_link_libraries(rsa PRIVATE rsa_lib)
 
     # Homebrew in /usr/local is the Intel one, so its GMP is x86_64 only.
     # Build rsa for x86_64 too (runs through Rosetta on Apple Silicon).
     if(APPLE AND GMP_LIB MATCHES "^/usr/local/")
-        set_target_properties(rsa PROPERTIES OSX_ARCHITECTURES x86_64)
+        set_target_properties(rsa_lib rsa PROPERTIES OSX_ARCHITECTURES x86_64)
     endif()
 endif()
 
