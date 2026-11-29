@@ -86,3 +86,6 @@ rsa_program
 .DS_Store
 
 .idea
+
+# RSA private key (secret!)
+private_key.txt

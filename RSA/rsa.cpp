@@ -2,8 +2,15 @@
 //
 // mpz_class (from the GMP library) is used for big integers. It works like
 // a normal int, but can hold numbers with thousands of bits.
+//
+// Usage:
+//   ./rsa_program                          run the tests (lecture example + 1024-bit key)
+//   ./rsa_program genkeys                  make a new 1024-bit key pair and save it
+//   ./rsa_program encrypt <pubkey> "text"  encrypt text with someone's public key -> cipher.txt
+//   ./rsa_program decrypt <cipherfile>     decrypt a received file with my private key
 
 #include <iostream>
+#include <fstream>
 #include <string>
 #include <vector>
 #include <ctime>
@@ -14,20 +21,6 @@ gmp_randclass rng(gmp_randinit_default);   // random number generator
 
 struct PublicKey  { mpz_class e, n; };      // PU = {e, n}
 struct PrivateKey { mpz_class d, n; };      // PR = {d, n}
-
-// Square and multiply: computes (base^exp) mod n (lecture slide 26)
-mpz_class modPow(mpz_class base, mpz_class exp, mpz_class n) {
-    mpz_class result = 1;
-    base = base % n;
-    while (exp > 0) {
-        if (exp % 2 == 1) {              // current bit of exp is 1 -> multiply
-            result = (result * base) % n;
-        }
-        base = (base * base) % n;        // square
-        exp = exp / 2;                   // go to the next bit
-    }
-    return result;
-}
 
 // Key generation from two primes p, q and a chosen e (lecture slide 20)
 void makeKeys(mpz_class p, mpz_class q, mpz_class e, PublicKey& pub, PrivateKey& priv) {
@@ -63,14 +56,18 @@ void generateKeys(int bits, PublicKey& pub, PrivateKey& priv) {
     makeKeys(p, q, e, pub, priv);
 }
 
-// C = M^e mod n
+// C = M^e mod n  (mpz_powm = modular exponentiation from GMP)
 mpz_class encrypt(mpz_class M, PublicKey pub) {
-    return modPow(M, pub.e, pub.n);
+    mpz_class C;
+    mpz_powm(C.get_mpz_t(), M.get_mpz_t(), pub.e.get_mpz_t(), pub.n.get_mpz_t());
+    return C;
 }
 
 // M = C^d mod n
 mpz_class decrypt(mpz_class C, PrivateKey priv) {
-    return modPow(C, priv.d, priv.n);
+    mpz_class M;
+    mpz_powm(M.get_mpz_t(), C.get_mpz_t(), priv.d.get_mpz_t(), priv.n.get_mpz_t());
+    return M;
 }
 
 // ---------- text messages ----------
@@ -109,9 +106,57 @@ string decryptText(vector<mpz_class> blocks, PrivateKey priv) {
     return text;
 }
 
-int main() {
-    rng.seed(time(NULL));
+// ---------- files ----------
+// All numbers are written in decimal, one number per line.
+//   public_key.txt  : e, n   (this one goes on Moodle)
+//   private_key.txt : d, n   (keep this secret!)
+//   cipher file     : one encrypted block per line
 
+const string PUBLIC_KEY_FILE  = "public_key.txt";
+const string PRIVATE_KEY_FILE = "private_key.txt";
+
+void saveKeys(PublicKey pub, PrivateKey priv) {
+    ofstream pubFile(PUBLIC_KEY_FILE);
+    pubFile << pub.e << endl << pub.n << endl;
+
+    ofstream privFile(PRIVATE_KEY_FILE);
+    privFile << priv.d << endl << priv.n << endl;
+}
+
+bool loadPublicKey(string filename, PublicKey& pub) {
+    ifstream file(filename);
+    if (!file) return false;
+    file >> pub.e >> pub.n;
+    return true;
+}
+
+bool loadPrivateKey(string filename, PrivateKey& priv) {
+    ifstream file(filename);
+    if (!file) return false;
+    file >> priv.d >> priv.n;
+    return true;
+}
+
+void saveCipher(string filename, vector<mpz_class> blocks) {
+    ofstream file(filename);
+    for (mpz_class C : blocks) {
+        file << C << endl;
+    }
+}
+
+vector<mpz_class> loadCipher(string filename) {
+    vector<mpz_class> blocks;
+    ifstream file(filename);
+    mpz_class C;
+    while (file >> C) {
+        blocks.push_back(C);
+    }
+    return blocks;
+}
+
+// ---------- tests (assignment points 1, 2, 5) ----------
+
+void runTests() {
     // 1) Example from the lecture: p = 17, q = 11, e = 7  ->  n = 187, d = 23
     PublicKey pub;
     PrivateKey priv;
@@ -122,7 +167,7 @@ int main() {
     mpz_class C = encrypt(M, pub);
     cout << "M = " << M << " -> C = " << C << " -> M = " << decrypt(C, priv) << endl << endl;
 
-    // 2) 1024-bit keys with text messages
+    // 2) 1024-bit keys with text messages (a new random key, not the saved one)
     generateKeys(1024, pub, priv);
     cout << "1024-bit key:" << endl;
     cout << "n = " << pub.n << endl;
@@ -141,6 +186,59 @@ int main() {
         cout << "\"" << msg.substr(0, 40) << (msg.size() > 40 ? "..." : "") << "\""
              << " -> " << cipher.size() << " block(s) -> "
              << (decrypted == msg ? "decrypted correctly" : "ERROR") << endl;
+    }
+}
+
+int main(int argc, char* argv[]) {
+    rng.seed(time(NULL));
+
+    string mode = "test";
+    if (argc > 1) mode = argv[1];
+
+    if (mode == "test") {
+        runTests();
+    }
+    else if (mode == "genkeys") {
+        // don't lose a key that is already published by accident
+        ifstream existing(PRIVATE_KEY_FILE);
+        if (existing) {
+            cout << PRIVATE_KEY_FILE << " already exists. Overwrite it? (y/n) ";
+            char answer;
+            cin >> answer;
+            if (answer != 'y') return 0;
+        }
+
+        PublicKey pub;
+        PrivateKey priv;
+        generateKeys(1024, pub, priv);
+        saveKeys(pub, priv);
+        cout << "Saved " << PUBLIC_KEY_FILE << " and " << PRIVATE_KEY_FILE << endl;
+    }
+    else if (mode == "encrypt" && argc == 4) {
+        PublicKey pub;
+        if (!loadPublicKey(argv[2], pub)) {
+            cout << "Cannot read public key " << argv[2] << endl;
+            return 1;
+        }
+        vector<mpz_class> cipher = encryptText(argv[3], pub);
+        saveCipher("cipher.txt", cipher);
+        cout << "Encrypted " << cipher.size() << " block(s) -> cipher.txt" << endl;
+    }
+    else if (mode == "decrypt" && argc == 3) {
+        PrivateKey priv;
+        if (!loadPrivateKey(PRIVATE_KEY_FILE, priv)) {
+            cout << "Cannot read " << PRIVATE_KEY_FILE << " (run 'genkeys' first)" << endl;
+            return 1;
+        }
+        vector<mpz_class> cipher = loadCipher(argv[2]);
+        cout << decryptText(cipher, priv) << endl;
+    }
+    else {
+        cout << "Usage:" << endl;
+        cout << "  " << argv[0] << "                          run tests" << endl;
+        cout << "  " << argv[0] << " genkeys                  make and save a new key pair" << endl;
+        cout << "  " << argv[0] << " encrypt <pubkey> \"text\"  encrypt -> cipher.txt" << endl;
+        cout << "  " << argv[0] << " decrypt <cipherfile>     decrypt with my private key" << endl;
     }
     return 0;
 }
