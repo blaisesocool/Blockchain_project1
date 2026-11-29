@@ -10,4 +10,6 @@ namespace permute
 
     uint64_t transpose(uint64_t x);
 
+    uint64_t reverse_initial_permute(uint64_t x);
+
 }

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(Blockchain_project1 CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if(MSVC)
@@ -21,6 +21,19 @@ target_include_directories(twofish PUBLIC feistel)
 
 add_executable(feistel feistel/main.cpp)
 target_link_libraries(feistel PRIVATE twofish)
+
+add_library(des
+    des/permute.cpp
+    des/sbox.cpp
+    des/pbox.cpp
+    des/keys.cpp
+    des/des.cpp
+)
+target_include_directories(des PUBLIC des)
+
+add_executable(des_main des/main.cpp)
+target_link_libraries(des_main PRIVATE des)
+
 
 include(CTest)
 if(BUILD_TESTING)

@@ -96,7 +96,7 @@ namespace sbox
         {
             uint8_t bit_mask = (x >> 6*i) & detail::SBOX_MASK;
             result <<= 4;
-            int sbox_index = abs(7-1);
+            int sbox_index = abs(7-i);
             result |= detail::sbox_lookup(bit_mask, sbox_index);
         }
 

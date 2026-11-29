@@ -3,5 +3,5 @@
 
 namespace sbox
 {
-    uint32_t substitute(uint32_t x);
+    uint32_t substitute(uint64_t x);
 }

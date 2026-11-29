@@ -19,7 +19,7 @@ namespace helper
     {
         uint64_t result = 0;
 
-        for (size_t i; i < N; i++)
+        for (size_t i = 0; i < N; i++)
         {
             size_t output_pos = N - 1 - i;
             size_t input_pos = input_bits - table[i];
