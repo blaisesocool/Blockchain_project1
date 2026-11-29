@@ -35,6 +35,12 @@ add_executable(des_main des/main.cpp)
 target_link_libraries(des_main PRIVATE des)
 
 
+add_executable(des_bench des/des_benchmark.cpp)
+target_link_libraries(des_bench PRIVATE des)
+target_compile_definitions(des_bench PRIVATE
+    PLOT_SCRIPT="${CMAKE_SOURCE_DIR}/des/plot.py")
+
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(feistel_tests tests/feistel_tests.cpp)
