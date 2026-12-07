@@ -29,6 +29,7 @@ add_executable(feistel feistel/main.cpp)
 target_link_libraries(feistel PRIVATE twofish)
 
 add_library(des
+        des/des.cpp
         des/permute.cpp
         des/sbox.cpp
         des/pbox.cpp
@@ -49,7 +50,6 @@ target_compile_definitions(des_bench PRIVATE
 
 find_package(OpenSSL REQUIRED)
 add_executable(des_bench_openssl des/des_benchmark_openssl.cpp)
-target_link_libraries(des_bench_openssl PRIVATE des)
-target_link_libraries(des_bench_openssl PRIVATE OpenSSL::Crypto)
+target_link_libraries(des_bench_openssl PRIVATE des OpenSSL::Crypto)
 target_compile_definitions(des_bench_openssl PRIVATE
     PLOT_SCRIPT="${CMAKE_SOURCE_DIR}/des/plot.py")
