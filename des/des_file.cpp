@@ -9,6 +9,7 @@
 #include <sstream>
 
 #include "des.h"
+#include "keys.h"
 
 using namespace std;
 
@@ -45,6 +46,7 @@ int main(int argc, char** argv)
     }
 
     const uint64_t key = 0x133457799BBCDFF1ULL;     // same key as in des_benchmark.cpp
+    auto subkeys = keys::generate_all_subkeys(key);  // key schedule only once for the whole file
 
     for (size_t i = 0; i < text.size(); i += 8) {
         // put 8 characters into one 64-bit number (first character = highest byte)
@@ -53,7 +55,7 @@ int main(int argc, char** argv)
             block = (block << 8) | (unsigned char)text[i + j];
         }
 
-        uint64_t cipher = des::encrypt_block(block, key);
+        uint64_t cipher = des::encrypt_block(block, subkeys);
 
         // write the 8 cipher bytes, highest byte first
         for (int j = 7; j >= 0; j--) {

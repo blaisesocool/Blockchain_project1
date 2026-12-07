@@ -102,6 +102,93 @@ int main()
         check("avalanche (20..44 bits)", diff >= 20 && diff <= 44);
     }
 
+
+    // ----- Edge cases -----
+
+    // 7. Extreme values: key and plaintext all zeros / all ones
+    known_answer("all zeros",            0x0000000000000000ULL, 0x0000000000000000ULL, 0x8CA64DE9C1B123A7ULL);
+    known_answer("all ones",             0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL, 0x7359B2163E4EDC58ULL);
+
+    // 8. The 4 weak keys: all 16 subkeys are the same, so encrypting twice gives back the plaintext
+    {
+        const uint64_t weak[4] = {
+            0x0101010101010101ULL, 0xFEFEFEFEFEFEFEFEULL,
+            0xE0E0E0E0F1F1F1F1ULL, 0x1F1F1F1F0E0E0E0EULL
+        };
+        uint64_t pt = 0x0123456789ABCDEFULL;
+        bool ok = true;
+        for (int i = 0; i < 4; i++)
+        {
+            auto sk = keys::generate_all_subkeys(weak[i]);
+            for (int r = 1; r < 16; r++)
+                if (sk[r] != sk[0]) ok = false;
+
+            if (des::encrypt_block(des::encrypt_block(pt, sk), sk) != pt) ok = false;
+        }
+        check("4 weak keys: equal subkeys, E(E(p)) = p", ok);
+    }
+
+    // 9. The 6 semi-weak key pairs (k1, k2): encrypting with k1 and then with k2 gives back the plaintext
+    {
+        const uint64_t semi_weak[6][2] = {
+            {0x01FE01FE01FE01FEULL, 0xFE01FE01FE01FE01ULL},
+            {0x1FE01FE00EF10EF1ULL, 0xE01FE01FF10EF10EULL},
+            {0x01E001E001F101F1ULL, 0xE001E001F101F101ULL},
+            {0x1FFE1FFE0EFE0EFEULL, 0xFE1FFE1FFE0EFE0EULL},
+            {0x011F011F010E010EULL, 0x1F011F010E010E01ULL},
+            {0xE0FEE0FEF1FEF1FEULL, 0xFEE0FEE0FEF1FEF1ULL}
+        };
+        uint64_t pt = 0x0123456789ABCDEFULL;
+        bool ok = true;
+        for (int i = 0; i < 6; i++)
+        {
+            auto sk1 = keys::generate_all_subkeys(semi_weak[i][0]);
+            auto sk2 = keys::generate_all_subkeys(semi_weak[i][1]);
+            if (des::encrypt_block(des::encrypt_block(pt, sk1), sk2) != pt) ok = false;
+            if (des::encrypt_block(des::encrypt_block(pt, sk2), sk1) != pt) ok = false;
+        }
+        check("6 semi-weak key pairs: E_k2(E_k1(p)) = p", ok);
+    }
+
+    // 10. Avalanche for every single plaintext bit: flip bit i, count changed cipher bits
+    {
+        uint64_t pt = 0x0123456789ABCDEFULL;
+        auto sk = keys::generate_all_subkeys(0x133457799BBCDFF1ULL);
+        uint64_t c = des::encrypt_block(pt, sk);
+        int min = 64, max = 0, sum = 0;
+        for (int i = 0; i < 64; i++)
+        {
+            uint64_t c2 = des::encrypt_block(pt ^ (1ULL << i), sk);
+            int diff = __builtin_popcountll(c ^ c2);
+            if (diff < min) min = diff;
+            if (diff > max) max = diff;
+            sum += diff;
+        }
+        std::printf("       plaintext avalanche (64 flips): min %d, max %d, average %.1f of 64 bits\n",
+                    min, max, sum / 64.0);
+        check("plaintext avalanche (average 28..36)", sum / 64.0 >= 28 && sum / 64.0 <= 36);
+    }
+
+    // 11. Avalanche for every key bit (the 8 parity bits are skipped, they change nothing)
+    {
+        uint64_t key = 0x133457799BBCDFF1ULL, pt = 0x0123456789ABCDEFULL;
+        uint64_t c = des::encrypt_block(pt, keys::generate_all_subkeys(key));
+        int min = 64, max = 0, sum = 0, count = 0;
+        for (int i = 0; i < 64; i++)
+        {
+            if (i % 8 == 0) continue;   // bit 0, 8, 16, ... (lowest bit of each byte) = parity bit
+            uint64_t c2 = des::encrypt_block(pt, keys::generate_all_subkeys(key ^ (1ULL << i)));
+            int diff = __builtin_popcountll(c ^ c2);
+            if (diff < min) min = diff;
+            if (diff > max) max = diff;
+            sum += diff;
+            count++;
+        }
+        std::printf("       key avalanche (%d flips): min %d, max %d, average %.1f of 64 bits\n",
+                    count, min, max, (double)sum / count);
+        check("key avalanche (average 28..36)", (double)sum / count >= 28 && (double)sum / count <= 36);
+    }
+
     std::printf("\n%s (%d failure%s)\n", failures ? "SOME TESTS FAILED" : "ALL TESTS PASSED",
                 failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
