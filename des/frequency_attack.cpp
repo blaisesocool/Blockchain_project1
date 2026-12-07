@@ -3,12 +3,17 @@
 //     whose letter frequencies look most like English -> finds k and the plaintext.
 //  2) des: the same attack on des_cipher.bin -> no key gives English-like
 //     frequencies, so the attack does not work.
-// Writes frequencies.csv and chi_squared.csv for the plots (des/frequency_plot.py).
+//  3) des: count all 256 byte values and all 8-byte blocks of des_cipher.bin
+//     (uniform bytes? repeated blocks because of ECB?)
+// Writes frequencies.csv, chi_squared.csv and byte_frequencies.csv for the plots (des/frequency_plot.py).
 // Usage: ./frequency_attack   (run from the project folder, after ./caesar and ./des_file)
 
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <map>
+#include <cmath>
+#include <cstdint>
 #include <sstream>
 #include <string>
 
@@ -31,14 +36,21 @@ string readFile(string filename) {
     return buffer.str();
 }
 
-// Count how often each letter A-Z appears (upper and lower case together), in percent
-void letterFrequencies(string text, double freq[26]) {
-    int count[26] = {0};
+// Count how often each letter A-Z appears (upper and lower case together), returns the number of letters
+int letterCounts(string text, int count[26]) {
     int total = 0;
+    for (int i = 0; i < 26; i++) count[i] = 0;
     for (char c : text) {
         if (c >= 'A' && c <= 'Z') { count[c - 'A']++; total++; }
         if (c >= 'a' && c <= 'z') { count[c - 'a']++; total++; }
     }
+    return total;
+}
+
+// Same counting as letterCounts, but in percent
+void letterFrequencies(string text, double freq[26]) {
+    int count[26];
+    int total = letterCounts(text, count);
     for (int i = 0; i < 26; i++) {
         freq[i] = (total > 0) ? 100.0 * count[i] / total : 0;
     }
@@ -66,6 +78,53 @@ double chiSquared(double cipherFreq[26], int k) {
         chi += (observed - expected) * (observed - expected) / expected;
     }
     return chi;
+}
+
+// Count how often each of the 256 byte values appears (not only letters)
+int byteCounts(string data, int count[256]) {
+    for (int i = 0; i < 256; i++) count[i] = 0;
+    for (char c : data) {
+        count[(unsigned char)c]++;
+    }
+    return data.size();
+}
+
+// Chi-squared against a uniform distribution, on counts:
+// sum of (count - expected)^2 / expected, with expected = total / size
+double chiSquaredUniform(int count[], int size, int total) {
+    double expected = (double)total / size;
+    double chi = 0;
+    for (int i = 0; i < size; i++) {
+        chi += (count[i] - expected) * (count[i] - expected) / expected;
+    }
+    return chi;
+}
+
+// Shannon entropy in bits per symbol: -sum p * log2(p) over the values with p > 0
+double entropy(int count[], int size, int total) {
+    double h = 0;
+    for (int i = 0; i < size; i++) {
+        if (count[i] > 0) {
+            double p = (double)count[i] / total;
+            h -= p * log2(p);
+        }
+    }
+    return h;
+}
+
+// Position of the most / least frequent value
+int mostFrequent(int count[], int size) {
+    int best = 0;
+    for (int i = 1; i < size; i++)
+        if (count[i] > count[best]) best = i;
+    return best;
+}
+
+int leastFrequent(int count[], int size) {
+    int best = 0;
+    for (int i = 1; i < size; i++)
+        if (count[i] < count[best]) best = i;
+    return best;
 }
 
 int main()
@@ -104,6 +163,74 @@ int main()
         if (desChi[k] < desChi[desK]) desK = k;
     }
 
+    // ---------- 3) des: all 256 byte values ----------
+    int byteCount[256];
+    int nBytes = byteCounts(des, byteCount);
+    int topByte = mostFrequent(byteCount, 256);
+    int minByte = leastFrequent(byteCount, 256);
+    double desChiUniform = chiSquaredUniform(byteCount, 256, nBytes);
+    double desEntropy = entropy(byteCount, 256, nBytes);
+    int usedValues = 0;
+    for (int i = 0; i < 256; i++)
+        if (byteCount[i] > 0) usedValues++;
+
+    cout << endl << "=== DES: byte values of des_cipher.bin (" << nBytes << " bytes) ===" << endl;
+    cout << fixed << setprecision(3);
+    cout << "Most frequent byte:  0x" << hex << uppercase << setw(2) << setfill('0') << topByte
+         << dec << setfill(' ') << "  " << 100.0 * byteCount[topByte] / nBytes << " %" << endl;
+    cout << "Least frequent byte: 0x" << hex << uppercase << setw(2) << setfill('0') << minByte
+         << dec << setfill(' ') << "  " << 100.0 * byteCount[minByte] / nBytes << " %" << endl;
+    cout << "Expected if uniform: 1/256 = " << 100.0 / 256 << " %" << endl;
+    cout << setprecision(1) << "Chi-squared vs. uniform: " << desChiUniform << endl;
+    cout << setprecision(4) << "Entropy: " << desEntropy << " bits per byte (max 8)" << endl;
+    cout << "Values that appear: " << usedValues << " of 256" << endl;
+
+    // ---------- 4) Caesar: the same numbers over the 26 letters ----------
+    int letterCount[26];
+    int nLetters = letterCounts(cipher, letterCount);
+    int topLetter = mostFrequent(letterCount, 26);
+    double caesarChiUniform = chiSquaredUniform(letterCount, 26, nLetters);
+    double caesarEntropy = entropy(letterCount, 26, nLetters);
+    int usedLetters = 0;
+    for (int i = 0; i < 26; i++)
+        if (letterCount[i] > 0) usedLetters++;
+
+    cout << endl << "=== Caesar: letters of caesar_cipher.txt (" << nLetters << " letters) ===" << endl;
+    cout << setprecision(2) << "Most frequent letter: " << (char)('A' + topLetter) << "  "
+         << 100.0 * letterCount[topLetter] / nLetters << " %" << endl;
+    cout << setprecision(1) << "Chi-squared vs. uniform: " << caesarChiUniform << endl;
+    cout << setprecision(4) << "Entropy: " << caesarEntropy << " bits per letter (max log2(26) = "
+         << log2(26.0) << ")" << endl;
+
+    // ---------- 5) des: 8-byte blocks (ECB: equal plaintext blocks give equal cipher blocks) ----------
+    map<uint64_t, int> blockCount;
+    int nBlocks = des.size() / 8;
+    for (int i = 0; i < nBlocks; i++) {
+        // 8 bytes -> one 64-bit number, first byte = highest byte (like in des_file.cpp)
+        uint64_t block = 0;
+        for (int j = 0; j < 8; j++) {
+            block = (block << 8) | (unsigned char)des[8 * i + j];
+        }
+        blockCount[block]++;
+    }
+
+    int differentBlocks = blockCount.size();
+    uint64_t topBlock = 0;
+    int topBlockCount = 0;
+    for (auto entry : blockCount) {
+        if (entry.second > topBlockCount) {
+            topBlock = entry.first;
+            topBlockCount = entry.second;
+        }
+    }
+
+    cout << endl << "=== DES: 8-byte blocks of des_cipher.bin ===" << endl;
+    cout << "Total blocks:     " << nBlocks << endl;
+    cout << "Different blocks: " << differentBlocks << endl;
+    cout << "Repeated blocks:  " << nBlocks - differentBlocks << endl;
+    cout << "Most common block: " << hex << uppercase << setw(16) << setfill('0') << topBlock
+         << dec << setfill(' ') << " (" << topBlockCount << " times)" << endl;
+
     // ---------- results for the plots (frequency_plot.py) ----------
     ofstream freqFile("frequencies.csv");
     freqFile << "letter,english,caesar,des" << endl;
@@ -118,6 +245,12 @@ int main()
         chiFile << k << "," << caesarChi[k] << "," << desChi[k] << endl;
     }
 
+    ofstream byteFile("byte_frequencies.csv");
+    byteFile << "byte,des" << endl;
+    for (int i = 0; i < 256; i++) {
+        byteFile << i << "," << 100.0 * byteCount[i] / nBytes << endl;
+    }
+
     // ---------- summary table ----------
     cout.precision(2);
     cout << fixed << endl;
@@ -128,7 +261,25 @@ int main()
     cout << "| Chi-squared at best k  | " << setw(17) << left << caesarChi[bestK] << " | "
          << setw(20) << desChi[desK] << " |" << right << endl;
     cout << "| Text after the attack  | readable          | unreadable           |" << endl;
-    cout << endl << "Saved frequencies.csv and chi_squared.csv" << endl;
+
+    // new rows: the Caesar column is over the 26 letters, the DES column over the 256 byte values
+    stringstream caesarTop, desTop;
+    caesarTop << fixed << setprecision(2) << (char)('A' + topLetter) << " " << 100.0 * letterCount[topLetter] / nLetters << " %";
+    desTop << fixed << setprecision(3) << "0x" << hex << uppercase << topByte << dec << " "
+           << 100.0 * byteCount[topByte] / nBytes << " %";
+    cout << "| Most frequent symbol   | " << setw(17) << left << caesarTop.str() << " | "
+         << setw(20) << desTop.str() << " |" << right << endl;
+    cout << setprecision(1);
+    cout << "| Chi-squared vs uniform | " << setw(17) << left << caesarChiUniform << " | "
+         << setw(20) << desChiUniform << " |" << right << endl;
+    cout << setprecision(4);
+    cout << "| Entropy (bits/symbol)  | " << setw(17) << left << caesarEntropy << " | "
+         << setw(20) << desEntropy << " |" << right << endl;
+    cout << "| Values that appear     | " << setw(17) << left << (to_string(usedLetters) + " of 26") << " | "
+         << setw(20) << (to_string(usedValues) + " of 256") << " |" << right << endl;
+    cout << "| Blocks total/different | " << setw(17) << left << "-" << " | "
+         << setw(20) << (to_string(nBlocks) + " / " + to_string(differentBlocks)) << " |" << right << endl;
+    cout << endl << "Saved frequencies.csv, chi_squared.csv and byte_frequencies.csv" << endl;
 
     return 0;
 }
