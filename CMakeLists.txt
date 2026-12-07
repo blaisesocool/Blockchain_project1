@@ -1,6 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
 project(Blockchain_project1 CXX)
 
+
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -27,7 +33,7 @@ add_library(des
     des/sbox.cpp
     des/pbox.cpp
     des/keys.cpp
-    des/des.cpp
+        DES/des.cpp
 )
 target_include_directories(des PUBLIC des)
 
@@ -88,3 +94,11 @@ if(BUILD_TESTING)
     target_link_libraries(ecc_tests PRIVATE ecc_math)
     add_test(NAME ecc_tests COMMAND ecc_tests)
 endif()
+
+
+find_package(OpenSSL REQUIRED)
+add_executable(des_bench_openssl des/des_benchmark_openssl.cpp)
+target_link_libraries(des_bench_openssl PRIVATE des)   # whatever your DES library target is called
+target_link_libraries(des_bench_openssl PRIVATE OpenSSL::Crypto)
+target_compile_definitions(des_bench_openssl PRIVATE
+    PLOT_SCRIPT="${CMAKE_SOURCE_DIR}/des/plot.py")

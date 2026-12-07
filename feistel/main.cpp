@@ -19,7 +19,6 @@ static void print_hex(const char* label, const Bytes& b)
 int main()
 {
     // 16 ASCII characters = a 128-bit key. For real use, generate random bytes
-    // (or derive the key from a passphrase with a proper KDF).
     const Bytes key = {'0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F'};
 
     const std::string message = "Generate random keys and test your cipher on multiple plaintexts.• Use plaintexts of varying lengths and contents.• Include edge cases such as: empty input, repeated patterns, odd-length messages, binaryata, etc.• Verify that decrypting the ciphertext recovers the original plaintext exactly.";

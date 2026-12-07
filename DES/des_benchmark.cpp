@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "des.h"
+#include "keys.h"
 
 int main(int argc, char** argv)
 {
@@ -27,7 +28,10 @@ int main(int argc, char** argv)
     std::printf("%4s %12s %10s %12s %14s %14s\n",
                 "exp", "bytes", "blocks", "time (s)", "MB/s", "ns/block");
 
-    uint64_t sink = 0;   // keeps the compiler from optimizing the work away
+    uint64_t sink = 0;
+
+    auto subkeys = keys::generate_all_subkeys(key);
+
 
     for (int exp = 10; exp <= 26; ++exp)
     {
@@ -37,17 +41,15 @@ int main(int argc, char** argv)
         std::vector<uint64_t> data(blocks);
         for (auto& b : data) b = rng();
 
-        // Repeat small messages so the measured time isn't dominated by clock resolution.
         const size_t reps = std::max<size_t>(1, (size_t(1) << 20) / bytes);
 
-        // Warm-up (not timed).
         for (size_t b = 0; b < std::min<size_t>(blocks, 1000); ++b)
-            sink ^= des::encrypt_block(data[b], key);
+            sink ^= des::encrypt_block(data[b], subkeys);
 
         auto start = clock::now();
         for (size_t r = 0; r < reps; ++r)
             for (size_t b = 0; b < blocks; ++b)
-                data[b] = des::encrypt_block(data[b], key);
+                data[b] = des::encrypt_block(data[b], subkeys);
         auto end = clock::now();
 
         for (auto b : data) sink ^= b;
@@ -64,7 +66,7 @@ int main(int argc, char** argv)
 
     std::printf("\n(checksum %llx)\n", (unsigned long long)sink);
     std::printf("\nwrote %s\n", csv_path);
-    csv.close();   // make sure everything is flushed before Python reads it
+    csv.close();
 
     std::string cmd = std::string("python3 \"") + PLOT_SCRIPT + "\" \"" + csv_path + "\"";
     std::printf("\nrunning: %s\n", cmd.c_str());

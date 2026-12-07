@@ -37,9 +37,8 @@ namespace des
         return {output_left, output_right};
     }
 
-    uint64_t process_block(uint64_t x, uint64_t key, bool decrypt)
+    uint64_t process_block(uint64_t x, const array<uint64_t, 16> subkeys, bool decrypt)
     {
-        auto subkeys = keys::generate_all_subkeys(key);
 
         uint64_t initial_permute = permute::initial_permute(x);
         uint32_t left = initial_permute >> 32;
@@ -55,6 +54,6 @@ namespace des
         return permute::reverse_initial_permute(result);
     }
 
-    uint64_t encrypt_block(uint64_t x, uint64_t key) { return process_block(x, key, false); }
-    uint64_t decrypt_block(uint64_t x, uint64_t key) { return process_block(x, key, true); }
+    uint64_t encrypt_block(uint64_t x, const array<uint64_t, 16> subkeys) { return process_block(x, subkeys, false); }
+    uint64_t decrypt_block(uint64_t x, const array<uint64_t, 16> subkeys) { return process_block(x, subkeys, true); }
 }
