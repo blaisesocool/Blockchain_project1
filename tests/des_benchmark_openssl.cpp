@@ -11,8 +11,8 @@
 #include <string>
 #include <vector>
 
-#include "des.h"
-#include "keys.h"
+#include "../DES/des.h"
+#include "../DES/keys.h"
 
 static const auto g_subkeys = keys::generate_all_subkeys(0x133457799BBCDFF1ULL);
 

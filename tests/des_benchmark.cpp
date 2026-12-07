@@ -6,8 +6,8 @@
 #include <random>
 #include <vector>
 
-#include "des.h"
-#include "keys.h"
+#include "../des/des.h"
+#include "../des/keys.h"
 
 int main(int argc, char** argv)
 {
