@@ -1,4 +1,4 @@
-// Encrypts a text file with our DES (ECB mode) for the frequency analysis (task 6).
+// Encrypts a text file with our des (ECB mode) for the frequency analysis (task 6).
 // Usage: ./des_file                           (uses the files below)
 //        ./des_file <input.txt> <output.bin>  (other files)
 
@@ -33,7 +33,7 @@ int main(int argc, char** argv)
     buffer << in.rdbuf();
     string text = buffer.str();
 
-    // DES works on 8-byte blocks, so pad with spaces until the length is a multiple of 8
+    // des works on 8-byte blocks, so pad with spaces until the length is a multiple of 8
     while (text.size() % 8 != 0) {
         text += ' ';
     }

@@ -10,7 +10,7 @@ import pandas as pd
 csv_path = Path(sys.argv[1] if len(sys.argv) > 1 else "des_comparison.csv")
 df = pd.read_csv(csv_path)
 
-LABELS = {"mine": "Our custom DES implementation",
+LABELS = {"mine": "Our custom des implementation",
           "openssl_per_block": "OpenSSL (per-block calls)",
           "openssl_bulk": "OpenSSL (bulk call)"}
 COLORS = {"mine": "tab:red", "openssl_per_block": "tab:blue", "openssl_bulk": "tab:green"}
@@ -97,7 +97,7 @@ for col in speed:
     ax[1, 1].semilogx(speed.index, speed[col], "o-", ms=4, base=2,
                       color=COLORS[lib], label=f"vs {LABELS[lib]}")
 ax[1, 1].axhline(1, color="k", ls="--", lw=1)
-style(ax[1, 1], "Our Feistel DES slowdown vs library (>1 = our is slower)", "message size (bytes)", "time ratio")
+style(ax[1, 1], "Our Feistel des slowdown vs library (>1 = our is slower)", "message size (bytes)", "time ratio")
 for a in ax.flat:
     a.legend()
 plt.tight_layout()

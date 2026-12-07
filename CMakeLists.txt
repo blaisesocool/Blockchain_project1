@@ -29,10 +29,10 @@ add_executable(feistel feistel/main.cpp)
 target_link_libraries(feistel PRIVATE twofish)
 
 add_library(des
-    des/permute.cpp
-    des/sbox.cpp
-    des/pbox.cpp
-    des/keys.cpp
+        des/permute.cpp
+        des/sbox.cpp
+        des/pbox.cpp
+        des/keys.cpp
 )
 target_include_directories(des PUBLIC des)
 

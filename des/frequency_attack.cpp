@@ -1,9 +1,9 @@
 // Letter frequency attack (task 6).
 //  1) Caesar: count the letters in caesar_cipher.txt, try all 26 keys and take the one
 //     whose letter frequencies look most like English -> finds k and the plaintext.
-//  2) DES: the same attack on des_cipher.bin -> no key gives English-like
+//  2) des: the same attack on des_cipher.bin -> no key gives English-like
 //     frequencies, so the attack does not work.
-// Writes frequencies.csv and chi_squared.csv for the plots (DES/frequency_plot.py).
+// Writes frequencies.csv and chi_squared.csv for the plots (des/frequency_plot.py).
 // Usage: ./frequency_attack   (run from the project folder, after ./caesar and ./des_file)
 
 #include <fstream>
@@ -90,7 +90,7 @@ int main()
     cout << "Found key k = " << bestK << endl;
     cout << "Decrypted text: " << plain.substr(0, 200) << endl;
 
-    // ---------- 2) DES: the same attack ----------
+    // ---------- 2) des: the same attack ----------
     string des = readFile("des_cipher.bin");
     if (des == "") return 1;
 
@@ -121,7 +121,7 @@ int main()
     // ---------- summary table ----------
     cout.precision(2);
     cout << fixed << endl;
-    cout << "|                        | Caesar            | DES                  |" << endl;
+    cout << "|                        | Caesar            | des                  |" << endl;
     cout << "|------------------------|-------------------|----------------------|" << endl;
     cout << "| Best key k             | " << setw(2) << bestK << " (correct)      | "
          << setw(2) << desK << " (meaningless)     |" << endl;
