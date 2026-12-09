@@ -1,4 +1,4 @@
-// Encrypts a text file with our DES (ECB mode) for the frequency analysis (task 6).
+// Encrypts a text file with our des (ECB mode) for the frequency analysis (task 6).
 // Usage: ./des_file                           (uses the files below)
 //        ./des_file <input.txt> <output.bin>  (other files)
 
@@ -9,6 +9,7 @@
 #include <sstream>
 
 #include "des.h"
+#include "keys.h"
 
 using namespace std;
 
@@ -33,7 +34,7 @@ int main(int argc, char** argv)
     buffer << in.rdbuf();
     string text = buffer.str();
 
-    // DES works on 8-byte blocks, so pad with spaces until the length is a multiple of 8
+    // des works on 8-byte blocks, so pad with spaces until the length is a multiple of 8
     while (text.size() % 8 != 0) {
         text += ' ';
     }
@@ -45,6 +46,7 @@ int main(int argc, char** argv)
     }
 
     const uint64_t key = 0x133457799BBCDFF1ULL;     // same key as in des_benchmark.cpp
+    auto subkeys = keys::generate_all_subkeys(key);  // key schedule only once for the whole file
 
     for (size_t i = 0; i < text.size(); i += 8) {
         // put 8 characters into one 64-bit number (first character = highest byte)
@@ -53,7 +55,7 @@ int main(int argc, char** argv)
             block = (block << 8) | (unsigned char)text[i + j];
         }
 
-        uint64_t cipher = des::encrypt_block(block, key);
+        uint64_t cipher = des::encrypt_block(block, subkeys);
 
         // write the 8 cipher bytes, highest byte first
         for (int j = 7; j >= 0; j--) {

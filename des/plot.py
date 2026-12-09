@@ -10,10 +10,10 @@ import pandas as pd
 csv_path = Path(sys.argv[1] if len(sys.argv) > 1 else "des_comparison.csv")
 df = pd.read_csv(csv_path)
 
-LABELS = {"mine": "Our custom DES implementation",
+LABELS = {"custom": "Our custom des implementation",
           "openssl_per_block": "OpenSSL (per-block calls)",
           "openssl_bulk": "OpenSSL (bulk call)"}
-COLORS = {"mine": "tab:red", "openssl_per_block": "tab:blue", "openssl_bulk": "tab:green"}
+COLORS = {"custom": "tab:red", "openssl_per_block": "tab:blue", "openssl_bulk": "tab:green"}
 impls = [i for i in LABELS if i in set(df.impl)]
 
 # ------------------------------------------------------------------ statistics
@@ -35,17 +35,17 @@ def piv(col):
     return stats.pivot(index="bytes", columns="impl", values=col)
 
 med = piv("sec_median")
-speed = pd.DataFrame(index=med.index)       # >1 means the library is faster than my code
+speed = pd.DataFrame(index=med.index)
 for lib in ("openssl_per_block", "openssl_bulk"):
-    if lib in med and "mine" in med:
-        speed[f"mine_vs_{lib}"] = med["mine"] / med[lib]
+    if lib in med and "custom" in med:
+        speed[f"custom_vs_{lib}"] = med["custom"] / med[lib]
 
 stats.to_csv(csv_path.with_name(csv_path.stem + "_stats.csv"), index=False)
 
 def show(frame, **kw):
     try:
         print(frame.to_markdown(**kw))
-    except ImportError:                      # tabulate not installed
+    except ImportError:
         print(frame.to_string())
 
 print("\n=== Per-size statistics (median over trials) ===")
@@ -55,7 +55,7 @@ for impl in impls:
                                    "MBps_median", "MBps_max", "ns_blk_median"]]
     show(s.round(6), index=False)
 
-print("\n=== Slowdown of Twofish implementation (my time / library time; >1 = mine slower) ===")
+print("\n=== Slowdown of DES implementation (custom time / library time; >1 = custom slower) ===")
 show(speed.round(2))
 
 print("\n=== Summary ===")
@@ -93,11 +93,11 @@ for impl in impls:
     ax[1, 0].semilogx(s.bytes, s.ns_blk_median, "o-", ms=4, base=2, color=COLORS[impl], label=LABELS[impl])
 style(ax[1, 0], "Time per 8-byte block", "message size (bytes)", "ns / block")
 for col in speed:
-    lib = col.replace("mine_vs_", "")
+    lib = col.replace("custom_vs_", "")
     ax[1, 1].semilogx(speed.index, speed[col], "o-", ms=4, base=2,
                       color=COLORS[lib], label=f"vs {LABELS[lib]}")
 ax[1, 1].axhline(1, color="k", ls="--", lw=1)
-style(ax[1, 1], "Our Feistel DES slowdown vs library (>1 = our is slower)", "message size (bytes)", "time ratio")
+style(ax[1, 1], "Our DES slowdown vs library (>1 = our is slower)", "message size (bytes)", "time ratio")
 for a in ax.flat:
     a.legend()
 plt.tight_layout()

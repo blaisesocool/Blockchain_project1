@@ -11,8 +11,8 @@
 #include <string>
 #include <vector>
 
-#include "des.h"
-#include "keys.h"
+#include "../DES/des.h"
+#include "../DES/keys.h"
 
 static const auto g_subkeys = keys::generate_all_subkeys(0x133457799BBCDFF1ULL);
 
@@ -69,7 +69,7 @@ int main(int argc, char** argv)
         ERR_print_errors_fp(stderr);
         return 1;
     }
-    g_cipher = EVP_CIPHER_fetch(nullptr, "DES-ECB", nullptr);
+    g_cipher = EVP_CIPHER_fetch(nullptr, "des-ECB", nullptr);
     g_ctx    = EVP_CIPHER_CTX_new();
     const unsigned char key_bytes[8] = {0x13,0x34,0x57,0x79,0x9B,0xBC,0xDF,0xF1};
     if (!g_cipher || !EVP_EncryptInit_ex2(g_ctx, g_cipher, key_bytes, nullptr, nullptr)) {
@@ -103,7 +103,7 @@ int main(int argc, char** argv)
         for (int i = 0; i < 7; ++i) samples.push_back(sample_rng());
 
         tex << "\\begin{table}[ht]\n\\centering\n"
-            << "\\caption{DES-ECB ciphertexts, key \\texttt{133457799BBCDFF1}}\n"
+            << "\\caption{des-ECB ciphertexts, key \\texttt{133457799BBCDFF1}}\n"
             << "\\label{tab:des-samples}\n"
             << "\\begin{tabular}{lll}\n\\hline\n"
             << "Plaintext & Own implementation & OpenSSL \\\\\n\\hline\n";
@@ -220,7 +220,7 @@ int main(int argc, char** argv)
         }
     }
 
-    std::printf("\nCiphertext equivalence (own DES vs OpenSSL, same key and plaintext)\n");
+    std::printf("\nCiphertext equivalence (own des vs OpenSSL, same key and plaintext)\n");
     std::printf("%4s %12s %12s %12s %14s %12s\n", "exp", "bytes", "1-pass/blk", "1-pass/bulk", "after-timing", "mismatches");
     for (auto& r : equiv_rows)
         std::printf("%4d %12zu %12s %12s %14s %12zu\n", r.exp, r.bytes, verdict(r.a), verdict(r.b),
