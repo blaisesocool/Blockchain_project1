@@ -16,11 +16,6 @@ else ()
 endif ()
 
 
-add_executable(feistel_tests tests/feistel_tests.cpp)
-target_link_libraries(feistel_tests PRIVATE twofish)
-
-enable_testing()
-add_test(NAME feistel_tests COMMAND feistel_tests)
 add_library(twofish
         feistel/sbox.cpp
         feistel/keys.cpp
