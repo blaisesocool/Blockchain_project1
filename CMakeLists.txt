@@ -2,25 +2,24 @@ cmake_minimum_required(VERSION 3.16)
 project(Blockchain_project1 CXX)
 
 
-
-if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
-endif()
+endif ()
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-if(MSVC)
+if (MSVC)
     add_compile_options(/W4)
-else()
+else ()
     add_compile_options(-Wall -Wextra)
-endif()
+endif ()
 
 add_library(twofish
-    feistel/sbox.cpp
-    feistel/keys.cpp
-    feistel/feistel.cpp
-    feistel/text.cpp
+        feistel/sbox.cpp
+        feistel/keys.cpp
+        feistel/feistel.cpp
+        feistel/text.cpp
 )
 
 target_include_directories(twofish PUBLIC feistel)
@@ -29,11 +28,11 @@ add_executable(feistel feistel/main.cpp)
 target_link_libraries(feistel PRIVATE twofish)
 
 add_library(des
-    des/permute.cpp
-    des/sbox.cpp
-    des/pbox.cpp
-    des/keys.cpp
-        DES/des.cpp
+        des/des.cpp
+        des/permute.cpp
+        des/sbox.cpp
+        des/pbox.cpp
+        des/keys.cpp
 )
 target_include_directories(des PUBLIC des)
 
@@ -44,27 +43,27 @@ target_link_libraries(des_main PRIVATE des)
 add_executable(des_bench des/des_benchmark.cpp)
 target_link_libraries(des_bench PRIVATE des)
 target_compile_definitions(des_bench PRIVATE
-    PLOT_SCRIPT="${CMAKE_SOURCE_DIR}/des/plot.py")
+        PLOT_SCRIPT="${CMAKE_SOURCE_DIR}/des/plot.py")
 
 
 include(CTest)
-if(BUILD_TESTING)
+if (BUILD_TESTING)
     add_executable(feistel_tests tests/feistel_tests.cpp)
     target_link_libraries(feistel_tests PRIVATE twofish)
     add_test(NAME feistel_correctness COMMAND feistel_tests)
-endif()
+endif ()
 
 option(BUILD_RSA "Build the RSA example (requires GMP)" ON)
-if(BUILD_RSA)
+if (BUILD_RSA)
     # RSA needs the GMP big-integer library (brew install gmp)
     find_path(GMP_INCLUDE_DIR gmpxx.h HINTS /opt/homebrew/include /usr/local/include)
     find_library(GMP_LIB gmp HINTS /opt/homebrew/lib /usr/local/lib)
     find_library(GMPXX_LIB gmpxx HINTS /opt/homebrew/lib /usr/local/lib)
 
     add_library(rsa_lib
-        RSA/rsa.cpp
-        RSA/signature.cpp
-        RSA/files.cpp
+            RSA/rsa.cpp
+            RSA/signature.cpp
+            RSA/files.cpp
     )
     target_compile_features(rsa_lib PUBLIC cxx_std_11)
     target_include_directories(rsa_lib PUBLIC RSA ${GMP_INCLUDE_DIR})
@@ -79,10 +78,10 @@ if(BUILD_RSA)
 
     # Homebrew in /usr/local is the Intel one, so its GMP is x86_64 only.
     # Build rsa for x86_64 too (runs through Rosetta on Apple Silicon).
-    if(APPLE AND GMP_LIB MATCHES "^/usr/local/")
+    if (APPLE AND GMP_LIB MATCHES "^/usr/local/")
         set_target_properties(rsa_lib rsa rsa_bench PROPERTIES OSX_ARCHITECTURES x86_64)
-    endif()
-endif()
+    endif ()
+endif ()
 
 # ECC only needs the standard C++ library.
 add_library(ecc_math ECC/ecc.cpp)
@@ -93,11 +92,11 @@ add_executable(ecc ECC/main.cpp)
 target_link_libraries(ecc PRIVATE ecc_math)
 
 include(CTest)
-if(BUILD_TESTING)
+if (BUILD_TESTING)
     add_executable(ecc_tests ECC/tests.cpp)
     target_link_libraries(ecc_tests PRIVATE ecc_math)
     add_test(NAME ecc_tests COMMAND ecc_tests)
-endif()
+endif ()
 
 
 find_package(OpenSSL REQUIRED)
@@ -105,4 +104,4 @@ add_executable(des_bench_openssl des/des_benchmark_openssl.cpp)
 target_link_libraries(des_bench_openssl PRIVATE des)   # whatever your DES library target is called
 target_link_libraries(des_bench_openssl PRIVATE OpenSSL::Crypto)
 target_compile_definitions(des_bench_openssl PRIVATE
-    PLOT_SCRIPT="${CMAKE_SOURCE_DIR}/des/plot.py")
+        PLOT_SCRIPT="${CMAKE_SOURCE_DIR}/des/plot.py")
