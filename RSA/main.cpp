@@ -112,8 +112,8 @@ int main(int argc, char* argv[]) {
             return 1;
         }
         vector<mpz_class> cipher = rsa::encryptText(argv[3], pub);
-        files::saveCipher("cipher.txt", cipher);
-        cout << "Encrypted " << cipher.size() << " block(s) -> cipher.txt" << endl;
+        files::saveCipher("RSA/keys/cipher.txt", cipher);
+        cout << "Encrypted " << cipher.size() << " block(s) -> RSA/keys/cipher.txt" << endl;
     }
     else if (mode == "decrypt" && argc == 3) {
         PrivateKey priv;
@@ -136,8 +136,8 @@ int main(int argc, char* argv[]) {
             return 1;
         }
         vector<mpz_class> cipher = signature::signAndEncrypt(argv[3], myPriv, receiverPub);
-        files::saveCipher("signed.txt", cipher);
-        cout << "Signed and encrypted " << cipher.size() / 2 << " block(s) -> signed.txt" << endl;
+        files::saveCipher("RSA/keys/signed.txt", cipher);
+        cout << "Signed and encrypted " << cipher.size() / 2 << " block(s) -> RSA/keys/signed.txt" << endl;
     }
     else if (mode == "verify" && argc == 4) {
         PrivateKey myPriv;

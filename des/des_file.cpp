@@ -1,6 +1,6 @@
 // Encrypts a text file with our des (ECB mode) for the frequency analysis (task 6).
-// Usage: ./des_file                           (uses the files below)
-//        ./des_file <input.txt> <output.bin>  (other files)
+// Usage: des/bin/des_file                           (uses the files below)
+//        des/bin/des_file <input.txt> <output.bin>  (other files)
 
 #include <cstdint>
 #include <fstream>
@@ -15,9 +15,9 @@ using namespace std;
 
 int main(int argc, char** argv)
 {
-    // default: the English text in the project folder (run from the project folder)
-    string inputFile  = "The Free Rangers - Altsheler (bereinigt).txt";
-    string outputFile = "des_cipher.bin";
+    // default: the English text in des/data (run from the project folder)
+    string inputFile  = "des/data/The Free Rangers - Altsheler (bereinigt).txt";
+    string outputFile = "des/data/des_cipher.bin";
 
     if (argc == 3) {
         inputFile  = argv[1];

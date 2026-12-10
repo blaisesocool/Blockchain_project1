@@ -77,10 +77,14 @@ if (BUILD_RSA)
     add_executable(rsa_bench RSA/benchmark.cpp)
     target_link_libraries(rsa_bench PRIVATE rsa_lib)
 
+    # Cryptanalysis (assignment point 9), plot with RSA/plot_crack.py
+    add_executable(rsa_crack RSA/crack.cpp)
+    target_link_libraries(rsa_crack PRIVATE rsa_lib)
+
     # Homebrew in /usr/local is the Intel one, so its GMP is x86_64 only.
     # Build rsa for x86_64 too (runs through Rosetta on Apple Silicon).
     if (APPLE AND GMP_LIB MATCHES "^/usr/local/")
-        set_target_properties(rsa_lib rsa rsa_bench PROPERTIES OSX_ARCHITECTURES x86_64)
+        set_target_properties(rsa_lib rsa rsa_bench rsa_crack PROPERTIES OSX_ARCHITECTURES x86_64)
     endif ()
 endif ()
 

@@ -1,11 +1,11 @@
 # Plots for the frequency attack (task 6). Reads the CSV files from ./frequency_attack.
-# Usage: python3 des/frequency_plot.py   (run from the project folder, after ./frequency_attack)
+# Usage: python3 des/frequency_plot.py   (run from the project folder, after des/bin/frequency_attack)
 import matplotlib.pyplot as plt
 import numpy as np
 
 # read frequencies.csv (columns: letter, english, caesar, des)
 # genfromtxt reads everything as numbers, so the letter column becomes nan -> we don't use it
-data = np.genfromtxt('frequencies.csv', delimiter = ',',  skip_header = 1)
+data = np.genfromtxt('des/data/frequencies.csv', delimiter = ',',  skip_header = 1)
 char = np.arange(26)                                # x positions 0..25, one per letter
 letters = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")        # labels shown under the bars
 english = data[:, 1]                                # [:, 1] = all rows, column 1
@@ -33,11 +33,11 @@ ax[0].set_title("English")
 ax[1].set_title("Caesar (k = 4)")
 ax[2].set_title("des")
 plt.tight_layout()                                  # so labels and titles don't overlap
-fig1.savefig('letter_frequencies.png', dpi = 150)   # save before plt.show(), dpi 150 = sharp in the report
+fig1.savefig('des/data/letter_frequencies.png', dpi = 150)   # save before plt.show(), dpi 150 = sharp in the report
 
 # second plot: chi-squared for every key k
 # small value = the text shifted back by k looks like English
-chi = np.genfromtxt('chi_squared.csv', delimiter = ',', skip_header = 1)   # columns: k, caesar, des
+chi = np.genfromtxt('des/data/chi_squared.csv', delimiter = ',', skip_header = 1)   # columns: k, caesar, des
 k = chi[:, 0]
 chi_caesar = chi[:, 1]
 chi_des = chi[:, 2]
@@ -61,11 +61,11 @@ ax2.set_ylabel("Chi-squared")
 ax2.set_title("Chi-squared against English for every key k (small = looks like English)")
 ax2.legend()
 plt.tight_layout()
-fig2.savefig('chi_squared.png', dpi = 150)
+fig2.savefig('des/data/chi_squared.png', dpi = 150)
 
 # third plot: frequency of all 256 byte values in the DES cipher
 # if DES output looks random, every byte value is close to 1/256
-byte_data = np.genfromtxt('byte_frequencies.csv', delimiter = ',', skip_header = 1)   # columns: byte, des
+byte_data = np.genfromtxt('des/data/byte_frequencies.csv', delimiter = ',', skip_header = 1)   # columns: byte, des
 byte = byte_data[:, 0]
 byte_des = byte_data[:, 1]
 
@@ -77,7 +77,7 @@ ax3.set_xlabel("Byte value")
 ax3.set_ylabel("Frequency (%)")
 ax3.legend(loc = 'lower right')
 plt.tight_layout()
-fig3.savefig('des_byte_frequencies.png', dpi = 150)
+fig3.savefig('des/data/des_byte_frequencies.png', dpi = 150)
 
-print("saved letter_frequencies.png, chi_squared.png and des_byte_frequencies.png")
+print("saved letter_frequencies.png, chi_squared.png and des_byte_frequencies.png in des/data")
 plt.show()                                          # opens all three windows
