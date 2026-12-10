@@ -81,10 +81,18 @@ if (BUILD_RSA)
     add_executable(rsa_crack RSA/crack.cpp)
     target_link_libraries(rsa_crack PRIVATE rsa_lib)
 
+    # Comparison RSA vs DES (assignment point 7), plot with RSA/plot_compare.py.
+    # The DES files are compiled in directly (not the des library), because this
+    # program may have to be x86_64 like GMP (see below).
+    add_executable(rsa_vs_des RSA/compare_des.cpp
+        des/des.cpp des/permute.cpp des/sbox.cpp des/pbox.cpp des/keys.cpp)
+    target_include_directories(rsa_vs_des PRIVATE des)
+    target_link_libraries(rsa_vs_des PRIVATE rsa_lib)
+
     # Homebrew in /usr/local is the Intel one, so its GMP is x86_64 only.
     # Build rsa for x86_64 too (runs through Rosetta on Apple Silicon).
     if (APPLE AND GMP_LIB MATCHES "^/usr/local/")
-        set_target_properties(rsa_lib rsa rsa_bench rsa_crack PROPERTIES OSX_ARCHITECTURES x86_64)
+        set_target_properties(rsa_lib rsa rsa_bench rsa_crack rsa_vs_des PROPERTIES OSX_ARCHITECTURES x86_64)
     endif ()
 endif ()
 
