@@ -1,193 +1,128 @@
 #include "sha.h"
+#include "words.h"
+
 #include <cstring>
-#include <sstream>
-#include <iomanip>
 #include <stdexcept>
 
-
-
-
-constexpr std::array<uint32_t, 64> SHA256::K;
-
-SHA256::SHA256(): m_blocklen(0), m_bitlen(0) {
-	m_state[0] = 0x6a09e667;
-	m_state[1] = 0xbb67ae85;
-	m_state[2] = 0x3c6ef372;
-	m_state[3] = 0xa54ff53a;
-	m_state[4] = 0x510e527f;
-	m_state[5] = 0x9b05688c;
-	m_state[6] = 0x1f83d9ab;
-	m_state[7] = 0x5be0cd19;
-}
-
-void SHA256::update(const uint8_t * data, size_t length) {
-	for (size_t i = 0 ; i < length ; i++) {
-		m_data[m_blocklen++] = data[i];
-		if (m_blocklen == 64) {
-			transform();
-
-			// End of the block
-			m_bitlen += 512;
-			m_blocklen = 0;
-		}
-	}
-}
-
-void SHA256::update(const std::string &data) {
-	update(reinterpret_cast<const uint8_t*> (data.c_str()), data.size());
-}
-
-std::array<uint8_t,32> SHA256::digest() {
-	std::array<uint8_t,32> hash;
-
-	pad();
-	revert(hash);
-
-	return hash;
-}
-
-uint32_t SHA256::rotr(uint32_t x, uint32_t n) {
-	return (x >> n) | (x << (32 - n));
-}
-
-uint32_t SHA256::choose(uint32_t e, uint32_t f, uint32_t g) {
-	return (e & f) ^ (~e & g);
-}
-
-uint32_t SHA256::majority(uint32_t a, uint32_t b, uint32_t c) {
-	return (a & (b | c)) | (b & c);
-}
-
-uint32_t SHA256::sig0(uint32_t x) {
-	return SHA256::rotr(x, 7) ^ SHA256::rotr(x, 18) ^ (x >> 3);
-}
-
-uint32_t SHA256::sig1(uint32_t x) {
-	return SHA256::rotr(x, 17) ^ SHA256::rotr(x, 19) ^ (x >> 10);
-}
-
-void SHA256::transform() {
-	uint32_t maj, xorA, ch, xorE, sum, newA, newE, m[64];
-	uint32_t state[8];
-
-	for (uint8_t i = 0, j = 0; i < 16; i++, j += 4) { // Split data in 32 bit blocks for the 16 first words
-		m[i] = (m_data[j] << 24) | (m_data[j + 1] << 16) | (m_data[j + 2] << 8) | (m_data[j + 3]);
-	}
-
-	for (uint8_t k = 16 ; k < 64; k++) { // Remaining 48 blocks
-		m[k] = SHA256::sig1(m[k - 2]) + m[k - 7] + SHA256::sig0(m[k - 15]) + m[k - 16];
-	}
-
-	for(uint8_t i = 0 ; i < 8 ; i++) {
-		state[i] = m_state[i];
-	}
-
-	for (uint8_t i = 0; i < 64; i++) {
-		maj   = SHA256::majority(state[0], state[1], state[2]);
-		xorA  = SHA256::rotr(state[0], 2) ^ SHA256::rotr(state[0], 13) ^ SHA256::rotr(state[0], 22);
-
-		ch = choose(state[4], state[5], state[6]);
-
-		xorE  = SHA256::rotr(state[4], 6) ^ SHA256::rotr(state[4], 11) ^ SHA256::rotr(state[4], 25);
-
-		sum  = m[i] + K[i] + state[7] + ch + xorE;
-		newA = xorA + maj + sum;
-		newE = state[3] + sum;
-
-		state[7] = state[6];
-		state[6] = state[5];
-		state[5] = state[4];
-		state[4] = newE;
-		state[3] = state[2];
-		state[2] = state[1];
-		state[1] = state[0];
-		state[0] = newA;
-	}
-
-	for(uint8_t i = 0 ; i < 8 ; i++) {
-		m_state[i] += state[i];
-	}
-}
-
-
-
-namespace {
-
-void write_big_endian_64(uint8_t* destination, uint64_t value)
+H digest(const std::vector<uint8_t>& message)
 {
-	for (std::size_t i = 0; i < 8; ++i) {
-		destination[i] = static_cast<uint8_t>(value >> (56 - 8 * i));
-	}
+    H state;
+    std::size_t offset = 0;
+    while (message.size() - offset >= 128) {
+        Sha512 block{};
+        std::memcpy(block.data(), message.data() + offset, block.size());
+        state = compress(block, state);
+        offset += block.size();
+    }
+
+    Sha512 tail{};
+    const std::size_t remainder = message.size() - offset;
+    if (remainder != 0) {
+        std::memcpy(tail.data(), message.data() + offset, remainder);
+    }
+
+    const uint64_t byte_count = static_cast<uint64_t>(message.size());
+    const auto padding_blocks = pad(tail, remainder, byte_count >> 61, byte_count << 3);
+    for (const auto& block : padding_blocks) {
+        state = compress(block, state);
+    }
+
+    return state;
 }
 
-} // namespace
 
-std::vector<Sha512> pad(Sha512 message, std::size_t byte_length,
+H compress(const Sha512& block, H state)
+{
+    const auto words = prepare_words(&block);
+
+    uint64_t a = state.a;
+    uint64_t b = state.b;
+    uint64_t c = state.c;
+    uint64_t d = state.d;
+    uint64_t e = state.e;
+    uint64_t f = state.f;
+    uint64_t g = state.g;
+    uint64_t h = state.h;
+
+    for (std::size_t i = 0; i < 80; ++i) {
+        const uint64_t S1 = big_sigma1(e);
+        const uint64_t ch = choose(e, f, g);
+        const uint64_t temp1 = h + S1 + ch + K[i] + words[i];
+        const uint64_t S0 = big_sigma0(a);
+        const uint64_t maj = majority(a, b, c);
+        const uint64_t temp2 = S0 + maj;
+
+        h = g;
+        g = f;
+        f = e;
+        e = d + temp1;
+        d = c;
+        c = b;
+        b = a;
+        a = temp1 + temp2;
+    }
+
+    state.a += a;
+    state.b += b;
+    state.c += c;
+    state.d += d;
+    state.e += e;
+    state.f += f;
+    state.g += g;
+    state.h += h;
+
+    return state;
+}
+
+std::vector<Sha512> pad(const Sha512& message, std::size_t byte_length,
                         uint64_t bit_length_high, uint64_t bit_length_low)
 {
-	if (byte_length >= 128) {
-		throw std::invalid_argument("SHA-512 partial block length must be less than 128");
-	}
+    if (byte_length >= 128) {
+        throw std::invalid_argument("SHA-512 partial block length must be less than 128");
+    }
 
-	const std::size_t block_count = byte_length < 112 ? 1 : 2;
-	std::vector<Sha512> blocks(block_count);
+    const std::size_t block_count = byte_length < 112 ? 1 : 2;
+    std::vector<Sha512> blocks(block_count);
 
-	std::memcpy(blocks[0].data(), message.data(), byte_length);
+    std::memcpy(blocks[0].data(), message.data(), byte_length);
+    blocks[0][byte_length] = 0x80;
 
-	blocks[0][byte_length] = 0x80;
+    const std::size_t last_block = block_count - 1;
+    for (std::size_t i = 0; i < 8; ++i) {
+        blocks[last_block][112 + i] =
+            static_cast<uint8_t>(bit_length_high >> (56 - 8 * i));
+        blocks[last_block][120 + i] =
+            static_cast<uint8_t>(bit_length_low >> (56 - 8 * i));
+    }
 
-	const std::size_t last_block = block_count - 1;
-	write_big_endian_64(blocks[last_block].data() + 112, bit_length_high);
-	write_big_endian_64(blocks[last_block].data() + 120, bit_length_low);
-
-	return blocks;
+    return blocks;
 }
 
-void SHA256::pad() {
-
-	uint64_t i = m_blocklen;
-	uint8_t end = m_blocklen < 56 ? 56 : 64;
-
-	m_data[i++] = 0x80; // Append a bit 1
-	while (i < end) {
-		m_data[i++] = 0x00; // Pad with zeros
-	}
-
-	if(m_blocklen >= 56) {
-		transform();
-		memset(m_data, 0, 56);
-	}
-
-	// Append to the padding the total message's length in bits and transform.
-	m_bitlen += m_blocklen * 8;
-	m_data[63] = m_bitlen;
-	m_data[62] = m_bitlen >> 8;
-	m_data[61] = m_bitlen >> 16;
-	m_data[60] = m_bitlen >> 24;
-	m_data[59] = m_bitlen >> 32;
-	m_data[58] = m_bitlen >> 40;
-	m_data[57] = m_bitlen >> 48;
-	m_data[56] = m_bitlen >> 56;
-	transform();
+uint64_t rotr(uint64_t value, unsigned int shift)
+{
+    shift %= 64;
+    if (shift == 0) {
+        return value;
+    }
+    return (value >> shift) | (value << (64 - shift));
 }
 
-void SHA256::revert(std::array<uint8_t, 32> & hash) {
-	// SHA uses big endian byte ordering
-	// Revert all bytes
-	for (uint8_t i = 0 ; i < 4 ; i++) {
-		for(uint8_t j = 0 ; j < 8 ; j++) {
-			hash[i + (j * 4)] = (m_state[j] >> (24 - i * 8)) & 0x000000ff;
-		}
-	}
+uint64_t choose(uint64_t x, uint64_t y, uint64_t z)
+{
+    return (x & y) ^ (~x & z);
 }
 
-std::string SHA256::toString(const std::array<uint8_t, 32> & digest) {
-	std::stringstream s;
-	s << std::setfill('0') << std::hex;
+uint64_t majority(uint64_t x, uint64_t y, uint64_t z)
+{
+    return (x & y) ^ (x & z) ^ (y & z);
+}
 
-	for(uint8_t i = 0 ; i < 32 ; i++) {
-		s << std::setw(2) << (unsigned int) digest[i];
-	}
+uint64_t big_sigma0(uint64_t value)
+{
+    return rotr(value, 28) ^ rotr(value, 34) ^ rotr(value, 39);
+}
 
-	return s.str();
+uint64_t big_sigma1(uint64_t value)
+{
+    return rotr(value, 14) ^ rotr(value, 18) ^ rotr(value, 41);
 }

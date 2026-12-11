@@ -15,3 +15,9 @@ if(MSVC)
 else()
     add_compile_options(-Wall -Wextra)
 endif()
+
+add_executable(test_sha512
+    sha/test_sha512.cpp
+    sha/sha.cpp
+    sha/words.cpp
+)
