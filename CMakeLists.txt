@@ -21,3 +21,9 @@ add_executable(test_sha512
     sha/sha.cpp
     sha/words.cpp
 )
+
+add_executable(sha512_puzzle
+    sha/puzzle.cpp
+    sha/sha.cpp
+    sha/words.cpp
+)
