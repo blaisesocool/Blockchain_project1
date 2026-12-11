@@ -104,6 +104,12 @@ target_include_directories(ecc_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ECC)
 add_executable(ecc ECC/main.cpp)
 target_link_libraries(ecc PRIVATE ecc_math)
 
+add_executable(ecc_bench ECC/benchmark.cpp)
+target_link_libraries(ecc_bench PRIVATE ecc_math)
+target_compile_definitions(ecc_bench PRIVATE
+    ECC_BENCH_BUILD_CONFIG="$<CONFIG>"
+    ECC_BENCH_COMPILER="${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
+
 include(CTest)
 if (BUILD_TESTING)
     add_executable(ecc_tests ECC/tests.cpp)

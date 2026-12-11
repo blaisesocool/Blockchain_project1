@@ -3,7 +3,7 @@
 #include <exception>
 #include <iostream>
 
-static void printPoint(const Point& point) {
+static void printPoint(const Point& point) { // print a point in the form (x, y) or O for the point at infinity
     if (point.infinity) {
         std::cout << "O";
     } else {
@@ -37,8 +37,27 @@ int main() {
         printPoint(recovered);
         std::cout << '\n';
 
-        return recovered.infinity == message.infinity &&
-               recovered.x == message.x && recovered.y == message.y ? 0 : 1;
+        if (recovered.infinity != message.infinity ||
+            recovered.x != message.x || recovered.y != message.y) {
+            return 1;
+        }
+
+        KeyPair randomBob = generateKeys(curve);
+        Ciphertext randomCiphertext = encrypt(message, randomBob.publicKey, curve);
+        Point randomRecovered = decrypt(randomCiphertext, randomBob.privateKey, curve);
+
+        std::cout << "\nRandom-key example\nBob's public key: ";
+        printPoint(randomBob.publicKey);
+        std::cout << "\nC1: ";
+        printPoint(randomCiphertext.C1);
+        std::cout << "\nC2: ";
+        printPoint(randomCiphertext.C2);
+        std::cout << "\nRecovered message: ";
+        printPoint(randomRecovered);
+        std::cout << '\n';
+
+        return randomRecovered.infinity == message.infinity &&
+               randomRecovered.x == message.x && randomRecovered.y == message.y ? 0 : 1;
     } catch (const std::exception& error) {
         std::cerr << "ECC error: " << error.what() << '\n';
         return 1;

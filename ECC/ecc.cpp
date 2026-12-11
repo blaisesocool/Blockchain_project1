@@ -1,9 +1,10 @@
 #include "ecc.h"
 
+#include <random>
 #include <stdexcept>
 #include <utility>
 
-Integer mod(Integer x, Integer p) {
+Integer mod(Integer x, Integer p) { // get modulus in [0, p-1] for a possibly negative x
     if (p <= 0) {
         throw std::invalid_argument("modulus must be positive");
     }
@@ -15,8 +16,8 @@ Integer mod(Integer x, Integer p) {
     return result;
 }
 
-Integer modInverse(Integer x, Integer p) {
-    if (p <= 1 || p > 2147483647LL) {
+Integer modInverse(Integer x, Integer p) { // get the multiplicative inverse of x mod p, if it exists
+    if (p <= 1 || p > 2147483647LL) { // safety :(
         throw std::invalid_argument("inverse modulus must be between 2 and 2^31 - 1");
     }
 
@@ -39,7 +40,7 @@ Integer modInverse(Integer x, Integer p) {
     return mod(t, p);
 }
 
-bool isValidCurve(const Curve& curve) {
+bool isValidCurve(const Curve& curve) { // check that the curve is non-singular and has a prime modulus
     // The short Weierstrass formulas here use a prime p greater than 3.
     if (curve.p <= 3 || curve.p > 2147483647LL) {
         return false;
@@ -59,7 +60,7 @@ bool isValidCurve(const Curve& curve) {
     return mod(4 * aCubed + 27 * bSquared, curve.p) != 0;
 }
 
-bool isOnCurve(const Point& point, const Curve& curve) {
+bool isOnCurve(const Point& point, const Curve& curve) { // check that a point is on a curve
     if (!isValidCurve(curve)) {
         return false;
     }
@@ -78,7 +79,7 @@ bool isOnCurve(const Point& point, const Curve& curve) {
     return left == right;
 }
 
-Point pointNegate(const Point& point, const Curve& curve) {
+Point pointNegate(const Point& point, const Curve& curve) { // get the additive inverse of a point on a curve
     if (!isOnCurve(point, curve)) {
         throw std::invalid_argument("point must be on a valid curve");
     }
@@ -160,14 +161,25 @@ Integer pointOrder(const Point& point, const Curve& curve) {
     throw std::invalid_argument("could not find the point order");
 }
 
-// A private scalar and k must be in [1, n-1], with n the actual order of G.
-static void validateScalar(Integer scalar, const Curve& curve) {
+static void validateGenerator(const Curve& curve) {
     if (curve.G.infinity || curve.n <= 1 || pointOrder(curve.G, curve) != curve.n) {
         throw std::invalid_argument("G must be a finite point with order n");
     }
+}
+
+// A private scalar and k must be in [1, n-1], with n the actual order of G.
+static void validateScalar(Integer scalar, const Curve& curve) {
+    validateGenerator(curve);
     if (scalar <= 0 || scalar >= curve.n) {
         throw std::invalid_argument("scalar must be between 1 and n - 1");
     }
+}
+
+static Integer randomScalar(Integer n) {
+    // Use the random source directly; the distribution avoids modulo bias.
+    static thread_local std::random_device source;
+    std::uniform_int_distribution<Integer> distribution(1, n - 1);
+    return distribution(source);
 }
 
 Point generatePublicKey(Integer privateKey, const Curve& curve) {
@@ -179,15 +191,26 @@ KeyPair generateKeys(Integer privateKey, const Curve& curve) {
     return KeyPair{privateKey, generatePublicKey(privateKey, curve)};
 }
 
-Ciphertext encryptWithK(const Point& message, const Point& publicKey,
-                        Integer k, const Curve& curve) {
-    validateScalar(k, curve);
+KeyPair generateKeys(const Curve& curve) {
+    validateGenerator(curve);
+    Integer privateKey = randomScalar(curve.n);
+    return KeyPair{privateKey, scalarMultiply(privateKey, curve.G, curve)};
+}
+
+static void validateEncryptionPoints(const Point& message, const Point& publicKey,
+                                     const Curve& curve) {
     if (!isOnCurve(message, curve) || !isOnCurve(publicKey, curve) || publicKey.infinity) {
         throw std::invalid_argument("message and finite public key must be on the curve");
     }
     if (!scalarMultiply(curve.n, publicKey, curve).infinity) {
         throw std::invalid_argument("public key must have an order dividing n");
     }
+}
+
+Ciphertext encryptWithK(const Point& message, const Point& publicKey,
+                        Integer k, const Curve& curve) {
+    validateScalar(k, curve);
+    validateEncryptionPoints(message, publicKey, curve);
 
     Point C1 = scalarMultiply(k, curve.G, curve);
     Point sharedPoint = scalarMultiply(k, publicKey, curve);
@@ -196,6 +219,20 @@ Ciphertext encryptWithK(const Point& message, const Point& publicKey,
         throw std::invalid_argument("k and public key produce an infinity mask");
     }
     return Ciphertext{C1, pointAdd(message, sharedPoint, curve)};
+}
+
+Ciphertext encrypt(const Point& message, const Point& publicKey, const Curve& curve) {
+    validateGenerator(curve);
+    validateEncryptionPoints(message, publicKey, curve);
+
+    Integer k;
+    Point sharedPoint;
+    do {
+        k = randomScalar(curve.n);
+        sharedPoint = scalarMultiply(k, publicKey, curve);
+    } while (sharedPoint.infinity);
+
+    return Ciphertext{scalarMultiply(k, curve.G, curve), pointAdd(message, sharedPoint, curve)};
 }
 
 Point decrypt(const Ciphertext& ciphertext, Integer privateKey, const Curve& curve) {

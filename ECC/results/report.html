@@ -1,0 +1,70 @@
+﻿<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ECC benchmark results</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:1100px;margin:40px auto;padding:0 24px;color:#172b4d;line-height:1.55}
+h1,h2{line-height:1.2}h1{font-size:34px}h2{margin-top:36px;font-size:23px}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid #dfe5ec;padding:10px 12px;text-align:right}th{background:#edf3fa}
+td:first-child,th:first-child{text-align:left}img{width:100%;height:auto}p,li{color:#40516a}
+.metadata th{text-align:left;width:32%}.metadata td{text-align:left;overflow-wrap:anywhere}
+@media print{body{margin:0;max-width:none}img,table{break-inside:avoid}h2{break-after:avoid}}
+</style></head><body>
+<h1>ECC benchmark results</h1>
+<p>Measured public ECC functions on E257(0,-4), G=(2,2), n=129. Each message is one curve point.
+Key generation and encryption use fresh random scalars; decryption uses ciphertext prepared before timing.</p>
+<h2>1. Operation cost</h2>
+<p>Each of 30 samples contains 512 calls.
+The table and error bars describe the distribution of batch-average times.
+P10-P90 is the central 80% spread of repeated measurements, not a confidence interval or individual-call latency percentile.</p>
+<img src="operation_times.png" alt="Bar chart of operation times with P10 to P90 error bars">
+<table><thead><tr><th>Operation</th><th>Median (us/op)</th><th>P10 (us/op)</th><th>P90 (us/op)</th><th>Operations/s</th></tr></thead>
+<tbody><tr><td>Key generation</td><td>31.664</td><td>31.199</td><td>32.867</td><td>31582</td></tr>
+<tr><td>Encryption</td><td>36.519</td><td>35.755</td><td>37.398</td><td>27383</td></tr>
+<tr><td>Decryption</td><td>34.922</td><td>34.285</td><td>36.084</td><td>28635</td></tr></tbody></table>
+<h2>2. Workload scaling</h2>
+<p>Each sample processes the specified number of points once. Each workload is repeated 30 times.
+Both axes use logarithmic scales so the small and large workloads remain visible.</p>
+<img src="workload_scaling.png" alt="Log-log line chart of encryption and decryption total time against message point count">
+<table><thead><tr><th>Points</th><th>Encryption median (ms)</th><th>Encryption P10-P90 (ms)</th><th>Decryption median (ms)</th><th>Decryption P10-P90 (ms)</th></tr></thead>
+<tbody><tr><td>1</td><td>0.036550</td><td>0.035100 - 0.042750</td><td>0.034150</td><td>0.033390 - 0.036060</td></tr>
+<tr><td>4</td><td>0.146100</td><td>0.138400 - 0.164600</td><td>0.136500</td><td>0.133790 - 0.156170</td></tr>
+<tr><td>16</td><td>0.571150</td><td>0.558520 - 0.661560</td><td>0.547500</td><td>0.535990 - 0.589350</td></tr>
+<tr><td>64</td><td>2.314700</td><td>2.231520 - 2.446030</td><td>2.167550</td><td>2.143090 - 2.352160</td></tr>
+<tr><td>256</td><td>9.268600</td><td>8.951970 - 9.606560</td><td>8.881100</td><td>8.688920 - 9.276470</td></tr>
+<tr><td>1024</td><td>37.440650</td><td>36.524660 - 38.860040</td><td>35.771900</td><td>35.108920 - 37.446890</td></tr></tbody></table>
+<h2>3. Reading these results</h2>
+<p>From 1 to 1024 points, workload size increases
+by 1024 times. Median encryption time increases by
+1024.37 times and median decryption time by
+1047.49 times. Compare these factors to assess how closely
+the measured total time follows a proportional increase in workload.</p>
+<p>The curve parameters and recipient key remain fixed throughout. These graphs measure operation cost
+and workload growth; they do not establish how time changes with cryptographic key size.</p>
+<h2>4. Measurement method and scope</h2>
+<ul>
+<li>Built using the recorded configuration. The timer is <code>std::chrono::steady_clock</code>.</li>
+<li>Each function receives 128 warm-up calls. Operation ordering rotates across repeats; workload ordering is shuffled with seed 42.</li>
+<li>Input generation, allocation, correctness checks, checksums, printing and file writing occur outside the timed section.</li>
+<li>Timing includes function calls, result-buffer writes and all current validation, including repeated discovery of the generator order.</li>
+<li>Timed encryption calls <code>encrypt()</code>; its random draws are included. Bob's scalar is 101 and his public key has full order 129, so no infinity-mask retries are needed.</li>
+<li>Messages cycle through 1G to 128G. Decryption inputs use the same points with predetermined valid k values and are prepared before timing.</li>
+<li>Every measured result is verified after timing; key generation is checked against public-key derivation, encryption by round trip, and decryption against its original point.</li>
+<li>Percentiles use linear interpolation at rank p*(N-1). Small workloads and background activity can cause timing variation.</li>
+<li>These measurements describe this small-field implementation. Workload size is a count of curve points; it is not plaintext bytes or cryptographic key size.</li>
+</ul>
+<h2>5. Run metadata</h2><table class="metadata"><tbody><tr><th>started_utc</th><td>2026-12-05T18:33:48Z</td></tr>
+<tr><th>compiler</th><td>MSVC 19.50.35723.0</td></tr>
+<tr><th>build_config</th><td>Release</td></tr>
+<tr><th>platform</th><td>Windows</td></tr>
+<tr><th>processor_identifier</th><td>Intel64 Family 6 Model 154 Stepping 3, GenuineIntel</td></tr>
+<tr><th>logical_processors</th><td>16</td></tr>
+<tr><th>curve</th><td>E257(0,-4), G=(2,2), n=129</td></tr>
+<tr><th>recipient</th><td>private scalar 101, public point (197,167)</td></tr>
+<tr><th>repeats</th><td>30</td></tr>
+<tr><th>latency_batch_size</th><td>512</td></tr>
+<tr><th>clock</th><td>std::chrono::steady_clock</td></tr>
+<tr><th>clock_period_ns</th><td>1.000000</td></tr>
+<tr><th>verified_operations_including_warmup</th><td>128364</td></tr></tbody></table>
+<p>Data: <a href="raw_samples.csv">raw samples</a> | <a href="summary.csv">summary table CSV</a> |
+<a href="metadata.csv">complete metadata</a>.</p>
+</body></html>

@@ -210,6 +210,71 @@ static void testElGamal() {
                   "composite-order infinity mask rejected");
 }
 
+static void testRandomEncryption() {
+    Curve curve{0, -4, 257, Point(2, 2), 129};
+    Point message(112, 26);
+
+    // Check invariants, not uniqueness: independent draws on small curves can repeat.
+    for (int sample = 0; sample < 16; ++sample) {
+        KeyPair bob = generateKeys(curve);
+        check(bob.privateKey >= 1 && bob.privateKey < curve.n, "random private key in range");
+        check(!bob.publicKey.infinity, "random public key is finite");
+        check(samePoint(bob.publicKey, generatePublicKey(bob.privateKey, curve)),
+              "random public key matches private scalar");
+
+        for (const Point& plaintext : {message, curve.G, Point{}}) {
+            Ciphertext ciphertext = encrypt(plaintext, bob.publicKey, curve);
+            check(!ciphertext.C1.infinity && isOnCurve(ciphertext.C1, curve),
+                  "random encryption produces a finite on-curve C1");
+            check(isOnCurve(ciphertext.C2, curve), "random encryption produces an on-curve C2");
+            check(samePoint(decrypt(ciphertext, bob.privateKey, curve), plaintext),
+                  "random keys and encryption round trip");
+        }
+    }
+
+    // This public key has order 3. Multiples of 3 used as k would give O,
+    // so random encryption must discard those draws before returning.
+    KeyPair smallOrderKey = generateKeys(43, curve);
+    check(pointOrder(smallOrderKey.publicKey, curve) == 3, "small-order random encryption fixture");
+    for (int sample = 0; sample < 32; ++sample) {
+        Ciphertext ciphertext = encrypt(message, smallOrderKey.publicKey, curve);
+        check(!scalarMultiply(smallOrderKey.privateKey, ciphertext.C1, curve).infinity,
+              "random encryption avoids an infinity mask");
+        check(samePoint(decrypt(ciphertext, smallOrderKey.privateKey, curve), message),
+              "random encryption with a small-order public key round trips");
+    }
+
+    // With n = 2 there is exactly one allowed scalar, covering the smallest range.
+    Curve tinyCurve{0, 1, 5, Point(4, 0), 2};
+    KeyPair tinyKey = generateKeys(tinyCurve);
+    check(tinyKey.privateKey == 1 && samePoint(tinyKey.publicKey, tinyCurve.G),
+          "random key generation with only one allowed scalar");
+    Point tinyMessage(0, 1);
+    Ciphertext tinyCiphertext = encrypt(tinyMessage, tinyKey.publicKey, tinyCurve);
+    check(samePoint(tinyCiphertext.C1, tinyCurve.G), "random k uses the only allowed scalar");
+    check(samePoint(decrypt(tinyCiphertext, tinyKey.privateKey, tinyCurve), tinyMessage),
+          "random encryption with order-two generator round trips");
+
+    expectInvalid([&] { encrypt(Point(0, 0), tinyKey.publicKey, tinyCurve); },
+                  "random encryption rejects an invalid message");
+    expectInvalid([&] { encrypt(tinyMessage, Point{}, tinyCurve); },
+                  "random encryption rejects an infinity public key");
+    expectInvalid([&] { encrypt(tinyMessage, Point(0, 0), tinyCurve); },
+                  "random encryption rejects an off-curve public key");
+    expectInvalid([&] { encrypt(tinyMessage, Point(0, 1), tinyCurve); },
+                  "random encryption rejects a public key whose order does not divide n");
+
+    for (Curve invalid : {Curve{0, -4, 257, Point(2, 2), 258},
+                          Curve{0, -4, 257, Point{}, 129},
+                          Curve{0, -4, 257, Point(0, 0), 129},
+                          Curve{0, -4, 257, Point(2, 2), 1},
+                          Curve{0, 0, 23, Point(0, 0), 2}}) {
+        expectInvalid([&] { generateKeys(invalid); }, "random key generation rejects invalid parameters");
+        expectInvalid([&] { encrypt(message, smallOrderKey.publicKey, invalid); },
+                      "random encryption rejects invalid parameters");
+    }
+}
+
 int main() {
     try {
         testHelpers();
@@ -217,6 +282,7 @@ int main() {
         testGroupLaws(Curve{1, 1, 23, Point{}, 0});
         testGroupLaws(Curve{9, 17, 23, Point{}, 0});
         testElGamal();
+        testRandomEncryption();
         std::cout << "All " << checks << " ECC checks passed.\n";
         return 0;
     } catch (const std::exception& error) {
