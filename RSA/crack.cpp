@@ -15,11 +15,12 @@
 // the attack, we only estimate the time from the measured speed.
 //
 // Usage: ./rsa_crack [output.csv] [max_bits] [keys_per_size]
-//   Defaults: rsa_crack.csv, 64, 5. Plot with RSA/plot_crack.py.
+//   Defaults: RSA/csv/rsa_crack.csv (run from the project root), 64, 5. Plot with RSA/plots/plot_crack.py.
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -33,32 +34,67 @@ using rsa::PublicKey;
 using rsa::PrivateKey;
 using Clock = chrono::steady_clock;
 
+// The divisions of the attack are done with normal C++ integers instead of mpz_class:
+// a key of up to 128 bits fits into an unsigned __int128 (GCC/Clang extension), and
+// the keys we really attack (up to 64 bits) even into a 64-bit integer. This is much
+// faster than big-integer division and needs no GMP function.
+typedef unsigned __int128 u128;
+
+// mpz_class -> u128 (n must be smaller than 2^128)
+u128 toU128(const mpz_class& n) {
+    mpz_class mask64 = (mpz_class(1) << 64) - 1;
+    u128 high = mpz_class(n >> 64).get_ui();
+    u128 low  = mpz_class(n & mask64).get_ui();
+    return (high << 64) | low;
+}
+
+// Integer square root (floor) with Newton's method: x_new = (x + n / x) / 2.
+// Starting above sqrt(n), x goes down until it does not change any more.
+u128 isqrt(u128 n) {
+    if (n < 2) return n;
+    u128 x = n;
+    u128 y = x / 2 + 1;              // = (x + n/x) / 2 for x = n, written so it cannot overflow
+    while (y < x) {
+        x = y;
+        y = (x + n / x) / 2;
+    }
+    return x;
+}
+
+// Trial division in the integer type T (uint64_t or u128).
+// Returns the smallest factor of n, or 0 if there is none up to sqrt(n).
+template <typename T>
+T smallestFactor(T n, unsigned long& tries) {
+    T limit = (T)isqrt(n);
+    tries++;
+    if (n % 2 == 0) return 2;
+    for (T i = 3; i <= limit; i += 2) {
+        tries++;
+        if (n % i == 0) return i;
+    }
+    return 0;
+}
+
 // Brute force: find the smallest factor p of n by trying all odd numbers.
 // Returns false if no factor was found (n is prime or too big for this attack).
 // `tries` counts how many divisions were needed.
 bool trialDivision(mpz_class n, mpz_class& p, mpz_class& q, unsigned long& tries) {
     tries = 0;
+    if (n >= (mpz_class(1) << 128)) return false;           // n > 128 bits, way too big anyway
 
-    mpz_class root;
-    mpz_sqrt(root.get_mpz_t(), n.get_mpz_t());
-    if (!mpz_fits_ulong_p(root.get_mpz_t())) return false;   // n > 128 bits, way too big anyway
-    unsigned long limit = root.get_ui();
+    u128 n128 = toU128(n);
+    u128 factor;
+    if (n128 <= UINT64_MAX) {
+        factor = smallestFactor<uint64_t>((uint64_t)n128, tries);   // fast path, keys <= 64 bits
+    } else {
+        factor = smallestFactor<u128>(n128, tries);
+    }
+    if (factor == 0) return false;
 
-    tries++;
-    if (mpz_divisible_ui_p(n.get_mpz_t(), 2)) {
-        p = 2;
-        q = n / 2;
-        return true;
-    }
-    for (unsigned long i = 3; i <= limit; i += 2) {
-        tries++;
-        if (mpz_divisible_ui_p(n.get_mpz_t(), i)) {
-            p = i;
-            q = n / p;
-            return true;
-        }
-    }
-    return false;
+    // u128 -> mpz_class (the factor is at most 64 bits, because it is <= sqrt(n) < 2^64)
+    p = (unsigned long)factor;
+    q = n / p;
+    return true;
 }
 
 // The whole attack: public key in, private key out
@@ -67,8 +103,8 @@ bool crack(PublicKey pub, PrivateKey& cracked, unsigned long& tries) {
     if (!trialDivision(pub.n, p, q, tries)) return false;
 
     mpz_class phi = (p - 1) * (q - 1);
-    mpz_class d;
-    if (mpz_invert(d.get_mpz_t(), pub.e.get_mpz_t(), phi.get_mpz_t()) == 0) return false;
+    mpz_class d = rsa::modInverse(pub.e, phi);   // our extended Euclid, 0 if no inverse
+    if (d == 0) return false;
 
     cracked.d = d;
     cracked.n = pub.n;
@@ -93,7 +129,7 @@ string niceTime(double s) {
 }
 
 int main(int argc, char* argv[]) {
-    string csvPath = argc > 1 ? argv[1] : "rsa_crack.csv";
+    string csvPath = argc > 1 ? argv[1] : "RSA/csv/rsa_crack.csv";
     int maxBits = argc > 2 ? atoi(argv[2]) : 64;
     int keysPerSize = argc > 3 ? max(1, atoi(argv[3])) : 5;
 
@@ -126,7 +162,7 @@ int main(int argc, char* argv[]) {
             PublicKey pub;
             PrivateKey priv;
             rsa::generateKeys(bits, pub, priv);
-            nBits = max(nBits, mpz_sizeinbase(pub.n.get_mpz_t(), 2));
+            nBits = max(nBits, rsa::bitLength(pub.n));
 
             PrivateKey cracked;
             unsigned long tries = 0;

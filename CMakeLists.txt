@@ -73,15 +73,19 @@ if (BUILD_RSA)
     add_executable(rsa RSA/main.cpp)
     target_link_libraries(rsa PRIVATE rsa_lib)
 
-    # Performance analysis (assignment point 6), plot with RSA/plot_rsa.py
+    # Performance analysis (assignment point 6), plot with RSA/plots/plot_rsa.py
     add_executable(rsa_bench RSA/benchmark.cpp)
     target_link_libraries(rsa_bench PRIVATE rsa_lib)
 
-    # Cryptanalysis (assignment point 9), plot with RSA/plot_crack.py
+    # Own modPow vs. GMP mpz_powm (supplement to point 6), plot with RSA/plots/plot_modpow.py
+    add_executable(rsa_modpow RSA/modpow_bench.cpp)
+    target_link_libraries(rsa_modpow PRIVATE rsa_lib)
+
+    # Cryptanalysis (assignment point 9), plot with RSA/plots/plot_crack.py
     add_executable(rsa_crack RSA/crack.cpp)
     target_link_libraries(rsa_crack PRIVATE rsa_lib)
 
-    # Comparison RSA vs DES (assignment point 7), plot with RSA/plot_compare.py.
+    # Comparison RSA vs DES (assignment point 7), plot with RSA/plots/plot_compare.py.
     # The DES files are compiled in directly (not the des library), because this
     # program may have to be x86_64 like GMP (see below).
     add_executable(rsa_vs_des RSA/compare_des.cpp
@@ -92,7 +96,7 @@ if (BUILD_RSA)
     # Homebrew in /usr/local is the Intel one, so its GMP is x86_64 only.
     # Build rsa for x86_64 too (runs through Rosetta on Apple Silicon).
     if (APPLE AND GMP_LIB MATCHES "^/usr/local/")
-        set_target_properties(rsa_lib rsa rsa_bench rsa_crack rsa_vs_des PROPERTIES OSX_ARCHITECTURES x86_64)
+        set_target_properties(rsa_lib rsa rsa_bench rsa_crack rsa_vs_des rsa_modpow PROPERTIES OSX_ARCHITECTURES x86_64)
     endif ()
 endif ()
 

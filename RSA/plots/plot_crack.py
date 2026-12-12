@@ -1,7 +1,7 @@
 """Plot for the RSA cryptanalysis (assignment point 9).
 
-Usage: python3 RSA/plot_crack.py [rsa_crack.csv]
-Writes <csv name>.png next to the CSV file.
+Usage: python3 RSA/plots/plot_crack.py [csv file]
+Reads RSA/csv/rsa_crack.csv by default and writes RSA/plots/<csv name>.png.
 """
 import csv
 import sys
@@ -11,7 +11,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-csv_path = Path(sys.argv[1] if len(sys.argv) > 1 else "rsa_crack.csv")
+PLOTS_DIR = Path(__file__).resolve().parent          # RSA/plots
+CSV_DIR = PLOTS_DIR.parent / "csv"                    # RSA/csv
+
+csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else CSV_DIR / "rsa_crack.csv"
 with open(csv_path) as f:
     rows = list(csv.DictReader(f))
 
@@ -50,6 +53,6 @@ for a in ax:
     a.legend()
 fig.suptitle("Brute force attack on RSA (trial division of n)")
 plt.tight_layout()
-out = csv_path.with_suffix(".png")
+out = PLOTS_DIR / (csv_path.stem + ".png")
 plt.savefig(out, dpi=150)
 print(f"saved {out}")

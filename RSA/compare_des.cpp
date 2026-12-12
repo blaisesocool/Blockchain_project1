@@ -19,7 +19,7 @@
 // conditions, so the comparison is still fair.
 //
 // Usage: ./rsa_vs_des [output.csv] [trials]
-//   Defaults: rsa_vs_des.csv, 3. Plot with RSA/plot_compare.py.
+//   Defaults: RSA/csv/rsa_vs_des.csv (run from the project root), 3. Plot with RSA/plots/plot_compare.py.
 
 #include <algorithm>
 #include <chrono>
@@ -81,7 +81,7 @@ string desDecryptText(const vector<uint64_t>& blocks, const array<uint64_t, 16>&
 }
 
 int main(int argc, char* argv[]) {
-    string csvPath = argc > 1 ? argv[1] : "rsa_vs_des.csv";
+    string csvPath = argc > 1 ? argv[1] : "RSA/csv/rsa_vs_des.csv";
     int trials = argc > 2 ? max(1, atoi(argv[2])) : 3;
 
     // DES: same key as des/des_file.cpp and tests/des_benchmark.cpp
