@@ -160,7 +160,13 @@ namespace rsa
     // Random prime with the given number of bits
     mpz_class randomPrime(int bits) {
         mpz_class x = rng.get_z_bits(bits);
-        x = x | (mpz_class(1) << (bits - 1));    // set the top bit: make sure it really has `bits` bits
+        // Set the top two bits. Then x >= 1.5 * 2^(bits-1), so p * q >= 2.25 * 2^(2*bits-2)
+        // > 2^(2*bits-1) and n really has 2*bits bits. With only the top bit set,
+        // n would have one bit less in about 39 % of the cases.
+        // For tiny primes (2 bits, used by the cryptanalysis) only the top bit is set,
+        // otherwise x would always be 3 and p == q.
+        if (bits > 2) x = x | (mpz_class(3) << (bits - 2));
+        else          x = x | (mpz_class(1) << (bits - 1));
         return nextPrime(x);
     }
 
