@@ -77,10 +77,19 @@ if (BUILD_RSA)
     add_executable(rsa_bench RSA/benchmark.cpp)
     target_link_libraries(rsa_bench PRIVATE rsa_lib)
 
+    # Educational trial-division attack against locally generated toy RSA keys.
+    add_executable(rsa_factor_attack RSA/cryptoanalyze.cpp)
+    target_link_libraries(rsa_factor_attack PRIVATE rsa_lib)
+
+    # Compare the educational RSA implementation with the DES block cipher.
+    add_executable(rsa_des_comparison RSA/des_comparison.cpp)
+    target_link_libraries(rsa_des_comparison PRIVATE rsa_lib des)
+
     # Homebrew in /usr/local is the Intel one, so its GMP is x86_64 only.
     # Build rsa for x86_64 too (runs through Rosetta on Apple Silicon).
     if (APPLE AND GMP_LIB MATCHES "^/usr/local/")
-        set_target_properties(rsa_lib rsa rsa_bench PROPERTIES OSX_ARCHITECTURES x86_64)
+        set_target_properties(rsa_lib rsa rsa_bench rsa_factor_attack
+                PROPERTIES OSX_ARCHITECTURES x86_64)
     endif ()
 endif ()
 
@@ -101,6 +110,9 @@ endif ()
 
 
 find_package(OpenSSL REQUIRED)
+if (BUILD_RSA)
+    target_link_libraries(rsa_des_comparison PRIVATE OpenSSL::Crypto)
+endif ()
 add_executable(des_bench_openssl tests/des_benchmark_openssl.cpp)
 target_link_libraries(des_bench_openssl PRIVATE des OpenSSL::Crypto)
 target_compile_definitions(des_bench_openssl PRIVATE
