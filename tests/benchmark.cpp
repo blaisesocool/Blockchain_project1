@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "rsa.h"
+#include "../RSA/rsa.h"
 
 using namespace std;
 using rsa::PublicKey;

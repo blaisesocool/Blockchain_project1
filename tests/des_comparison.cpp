@@ -14,7 +14,7 @@
 #include <openssl/evp.h>
 #include <openssl/rsa.h>
 
-#include "rsa.h"
+#include "../RSA/rsa.h"
 #include "../des/des.h"
 #include "../des/keys.h"
 

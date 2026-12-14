@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-#include "rsa.h"
+#include "../RSA/rsa.h"
 
 using namespace std;
 using rsa::PrivateKey;

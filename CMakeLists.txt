@@ -16,18 +16,6 @@ else ()
 endif ()
 
 
-add_library(twofish
-        feistel/sbox.cpp
-        feistel/keys.cpp
-        feistel/feistel.cpp
-        feistel/text.cpp
-)
-
-target_include_directories(twofish PUBLIC feistel)
-
-add_executable(feistel feistel/main.cpp)
-target_link_libraries(feistel PRIVATE twofish)
-
 add_library(des
         des/des.cpp
         des/permute.cpp
@@ -40,19 +28,6 @@ target_include_directories(des PUBLIC des)
 add_executable(des_main des/main.cpp)
 target_link_libraries(des_main PRIVATE des)
 
-
-add_executable(des_bench tests/des_benchmark.cpp)
-target_link_libraries(des_bench PRIVATE des)
-target_compile_definitions(des_bench PRIVATE
-        PLOT_SCRIPT="${CMAKE_SOURCE_DIR}/des/plot.py")
-
-
-include(CTest)
-if (BUILD_TESTING)
-    add_executable(feistel_tests tests/feistel_tests.cpp)
-    target_link_libraries(feistel_tests PRIVATE twofish)
-    add_test(NAME feistel_correctness COMMAND feistel_tests)
-endif ()
 
 option(BUILD_RSA "Build the RSA example (requires GMP)" ON)
 if (BUILD_RSA)
@@ -73,22 +48,18 @@ if (BUILD_RSA)
     add_executable(rsa RSA/main.cpp)
     target_link_libraries(rsa PRIVATE rsa_lib)
 
+    add_executable(rsa_bench tests/benchmark.cpp)
+    target_link_libraries(rsa_bench PRIVATE rsa_lib)
 
-    add_executable(rsa_vs_des
-            des/des.cpp des/permute.cpp des/sbox.cpp des/pbox.cpp des/keys.cpp)
-    target_include_directories(rsa_vs_des PRIVATE des)
-    target_link_libraries(rsa_vs_des PRIVATE rsa_lib)
-
-    add_executable(rsa_factor_attack RSA/cryptoanalyze.cpp)
+    add_executable(rsa_factor_attack tests/cryptoanalyze.cpp)
     target_link_libraries(rsa_factor_attack PRIVATE rsa_lib)
 
-    add_executable(rsa_des_comparison RSA/des_comparison.cpp)
+    add_executable(rsa_des_comparison tests/des_comparison.cpp)
     target_link_libraries(rsa_des_comparison PRIVATE rsa_lib des)
 
     if (APPLE AND GMP_LIB MATCHES "^/usr/local/")
-        set_target_properties(rsa_lib rsa rsa_bench rsa_factor_attack
+        set_target_properties(rsa_lib rsa rsa_bench rsa_factor_attack des rsa_des_comparison
                 PROPERTIES OSX_ARCHITECTURES x86_64)
-        set_target_properties(rsa_lib rsa rsa_bench rsa_crack rsa_vs_des rsa_modpow PROPERTIES OSX_ARCHITECTURES x86_64)
     endif ()
 endif ()
 
@@ -106,12 +77,7 @@ if (BUILD_TESTING)
     add_test(NAME ecc_tests COMMAND ecc_tests)
 endif ()
 
-
-find_package(OpenSSL REQUIRED)
 if (BUILD_RSA)
+    find_package(OpenSSL REQUIRED)
     target_link_libraries(rsa_des_comparison PRIVATE OpenSSL::Crypto)
 endif ()
-add_executable(des_bench_openssl tests/des_benchmark_openssl.cpp)
-target_link_libraries(des_bench_openssl PRIVATE des OpenSSL::Crypto)
-target_compile_definitions(des_bench_openssl PRIVATE
-        PLOT_SCRIPT="${CMAKE_SOURCE_DIR}/des/plot.py")
