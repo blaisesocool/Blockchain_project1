@@ -86,6 +86,9 @@ int main(int argc, char* argv[]) {
         }
         sort(times.begin(), times.end());
         double median = times[times.size() / 2];
+        if (times.size() % 2 == 0) {
+            median = (times[times.size() / 2 - 1] + times[times.size() / 2]) / 2.0;
+        }
 
         // Ciphertext size
         size_t blocks = cipher.size();
