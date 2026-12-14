@@ -1,0 +1,293 @@
+% Single-column ECC report with embedded plots and a link to the source code.
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,listings,xcolor}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Elliptic-Curve ElGamal in C++: Implementation and Verification}}
+\newcommand{\ECCAuthors}{} % Add group members here.
+\title{Elliptic-Curve ElGamal in C++\\Implementation and Verification}
+\author{\ECCAuthors}
+\date{}
+\lstset{language=C++,columns=fullflexible,keepspaces=true,
+  frame=single,framerule=0.4pt,framesep=3pt,showstringspaces=false,
+  breaklines=true,breakatwhitespace=false,breakindent=1em,
+  captionpos=t,belowcaptionskip=6pt,tabsize=4,basicstyle=\ttfamily\small}
+\setlength{\emergencystretch}{1.4em}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\raggedbottom
+% Vector plots of results/summary.csv. Dimensions in points.
+\definecolor{enc}{RGB}{31,119,180}
+\definecolor{dec}{RGB}{218,92,16}
+\definecolor{grid}{gray}{0.85}
+\newcommand{\ECCplot}[2]{%
+ \begin{figure}[!ht]
+ \centering
+ \resizebox{.52\linewidth}{!}{#1}
+ \caption{#2}
+ \end{figure}}
+\newcommand{\callplot}{%
+\begingroup\setlength{\unitlength}{1pt}\footnotesize
+\begin{picture}(240,142)
+\put(6,82){\rotatebox{90}{\makebox(0,0){Time per call ($\mu$s)}}}
+\linethickness{0.3pt}
+\multiput(30,22)(0,28){5}{\color{grid}\line(1,0){208}}
+\put(26,22){\makebox(0,0)[r]{0}}
+\put(26,50){\makebox(0,0)[r]{10}}
+\put(26,78){\makebox(0,0)[r]{20}}
+\put(26,106){\makebox(0,0)[r]{30}}
+\put(26,134){\makebox(0,0)[r]{40}}
+\put(30,22){\line(0,1){112}}
+\put(30,22){\line(1,0){208}}
+\put(44,22){\color{enc}\rule{40pt}{88.66pt}}
+\put(114,22){\color{enc}\rule{40pt}{102.25pt}}
+\put(184,22){\color{enc}\rule{40pt}{97.78pt}}
+\linethickness{0.8pt}
+\put(64,109.36){\line(0,1){4.68}}
+\put(59,109.36){\line(1,0){10}}\put(59,114.04){\line(1,0){10}}
+\put(134,122.10){\line(0,1){4.62}}
+\put(129,122.10){\line(1,0){10}}\put(129,126.72){\line(1,0){10}}
+\put(204,118.01){\line(0,1){5.02}}
+\put(199,118.01){\line(1,0){10}}\put(199,123.03){\line(1,0){10}}
+\put(64,10){\makebox(0,0){Key generation}}
+\put(134,10){\makebox(0,0){Encryption}}
+\put(204,10){\makebox(0,0){Decryption}}
+\end{picture}\endgroup}
+\newcommand{\workplot}{%
+\begingroup\setlength{\unitlength}{1pt}\footnotesize
+\begin{picture}(240,142)
+\put(5,83){\rotatebox{90}{\makebox(0,0){Total time (ms)}}}
+\linethickness{0.3pt}
+\multiput(35,30)(0,26){5}{\color{grid}\line(1,0){193}}
+\multiput(35,30)(38.6,0){6}{\color{grid}\line(0,1){104}}
+\put(35,30){\line(0,1){104}}\put(35,30){\line(1,0){193}}
+\put(31,30){\makebox(0,0)[r]{0.01}}
+\put(31,56){\makebox(0,0)[r]{0.1}}
+\put(31,82){\makebox(0,0)[r]{1}}
+\put(31,108){\makebox(0,0)[r]{10}}
+\put(31,134){\makebox(0,0)[r]{100}}
+\put(35,21){\makebox(0,0){1}}
+\put(73.6,21){\makebox(0,0){4}}
+\put(112.2,21){\makebox(0,0){16}}
+\put(150.8,21){\makebox(0,0){64}}
+\put(189.4,21){\makebox(0,0){256}}
+\put(228,21){\makebox(0,0){1,024}}
+\put(131,6){\makebox(0,0){Message points per workload}}
+\put(55,124){\makebox(0,0)[l]{Encryption}}
+\put(55,113){\makebox(0,0)[l]{Decryption}}
+\linethickness{1pt}
+{\color{enc}\put(40,124){\line(1,0){11}}\put(45.5,124){\circle*{4}}}%
+{\color{dec}\put(40,113){\line(1,0){11}}\put(44,111.5){\rule{3pt}{3pt}}}%
+{\color{enc}\linethickness{1.5pt}
+\qbezier(35.00,44.64)(54.30,52.46)(73.60,60.28)
+\qbezier(73.60,60.28)(92.90,67.98)(112.20,75.68)
+\qbezier(112.20,75.68)(131.50,83.58)(150.80,91.48)
+\qbezier(150.80,91.48)(170.10,99.31)(189.40,107.14)
+\qbezier(189.40,107.14)(208.70,115.02)(228.00,122.91)
+\put(35.00,44.64){\circle*{4}}
+\put(73.60,60.28){\circle*{4}}
+\put(112.20,75.68){\circle*{4}}
+\put(150.80,91.48){\circle*{4}}
+\put(189.40,107.14){\circle*{4}}
+\put(228.00,122.91){\circle*{4}}
+}%
+{\color{dec}\linethickness{.65pt}
+\qbezier(35.00,43.87)(54.30,51.69)(73.60,59.51)
+\qbezier(73.60,59.51)(92.90,67.36)(112.20,75.20)
+\qbezier(112.20,75.20)(131.50,82.97)(150.80,90.74)
+\qbezier(150.80,90.74)(170.10,98.70)(189.40,106.66)
+\qbezier(189.40,106.66)(208.70,114.53)(228.00,122.39)
+\put(33.70,42.57){\rule{2.6pt}{2.6pt}}
+\put(72.30,58.21){\rule{2.6pt}{2.6pt}}
+\put(110.90,73.90){\rule{2.6pt}{2.6pt}}
+\put(149.50,89.44){\rule{2.6pt}{2.6pt}}
+\put(188.10,105.36){\rule{2.6pt}{2.6pt}}
+\put(226.70,121.09){\rule{2.6pt}{2.6pt}}
+}%
+\end{picture}\endgroup}
+\begin{document}
+\makeatletter
+\begin{center}
+  {\LARGE \@title\par}
+  \ifx\ECCAuthors\empty\else\medskip{\large \@author\par}\fi
+\end{center}
+\makeatother
+
+\section{Introduction}
+
+We implemented elliptic-curve ElGamal in C++ to reproduce the encryption and decryption
+examples covered in class. In the same way as in the lecture, the program takes a message
+that's encoded as a point on the curve. This allows us to compare our implementations
+results with the worked examples from the class.
+
+\section{Implementation}
+
+\subsection{Curve Representation and Arithmetic}
+
+We represented each curve by its coefficients $a$ and $b$ and a prime modulus $p$, using
+the short Weierstrass equation of $y^2 \equiv x^3 + ax + b \pmod{p}$. As the example curve
+from the class was small, 64-bit values were sufficient for the implementation. We limited
+$p$ to $2^{31}-1$ and reduced intermediate products modulo $p$ to prevent overflow.
+
+A separate flag for the point at infinity ($O$) was used so that no coordinate pair had to
+be explicitly reserved for it allowing it to be distinguished from any of the valid points
+on the curve. When adding opposite points or doubling a point with $y=0$, the function
+returns immediately $O$ this stops division by zero from happening. We used the extended
+Euclidean algorithm to find the denominator's modular inverse and compute the slope in the
+remaining cases.
+
+We chose double-and-add for scalar multiplication because it processes one bit of the
+scalar per iteration, reducing its computation from $\mathcal{O}(k)$ to $\mathcal{O}(\log
+k)$. We used repeated addition as it gave us a simpler way to find the order $n$ of the
+base point $G$, allowing us to find the smallest integer satisfying $nG=O$. This approach
+was slightly less efficient but as we were working on relatively small curves this
+approach was used.
+
+\begin{lstlisting}[caption={Double-and-add loop in \texttt{scalarMultiply}.}]
+while (k != 0) {
+    if (k % 2 != 0) {
+        result = pointAdd(result, current, curve);
+    }
+    k /= 2;
+    if (k != 0) {
+        current = pointAdd(current, current, curve);
+    }
+}
+\end{lstlisting}
+
+\subsection{Key Generation, Encryption and Decryption}
+
+We chose a private key $d$ between 1 and $n-1$ and computed the public key $Q=dG$. To
+encrypt a message point $M$, the program draws a fresh random scalar $k$ from the same
+range and computes
+\[
+  C_1 = kG, \qquad C_2 = M+kQ.
+\]
+If $kQ=O$, the program draws another $k$ because $C_2$ would otherwise reveal $M$. We also
+made a function that accepts a fixed $k$ so the lecture example could be reproduced.
+
+The recipient computes
+\[
+  dC_1 = d(kG) = k(dG) = kQ.
+\]
+Subtracting this same point from $C_2$ cancels out the shared point added during
+encryption, recovering the original message $M$.
+
+\clearpage
+
+\section{Correctness Verification}
+
+\subsection{Comparison with the Lecture Examples}
+
+We first tested point addition and doubling separately on the curve $y^2 \equiv x^3 + x +
+1 \pmod{23}$. Adding $P=(3,10)$ to $R=(9,7)$ gave $P+R=(17,20)$, and doubling $P$ gave
+$2P=(7,12)$. Both results matched the class examples.
+
+We then reproduced the encryption example from slides 55--58 on the curve $y^2 \equiv x^3
+- 4 \pmod{257}$. The same base point $G=(2,2)$, private key $d=101$, message $M=(112,26)$
+and fixed scalar $k=41$ were used to guarantee reproducibility and to allow comparison
+with the results that were in the lecture slides.
+
+\begin{table}[!ht]
+\caption{Expected and observed points for the lecture example}
+\label{tab:lecture}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcc@{}}
+\toprule
+Calculation & Lecture & Implementation \\
+\midrule
+Public key $Q=101G$ & $(197,167)$ & $(197,167)$ \\
+First point $C_1=41G$ & $(136,128)$ & $(136,128)$ \\
+Shared point $41Q$ & $(68,84)$ & $(68,84)$ \\
+Second point $C_2=M+41Q$ & $(246,174)$ & $(246,174)$ \\
+Recovered $C_2-101C_1$ & $(112,26)$ & $(112,26)$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Every point successfully matched the lectures. We also verified that the recipient
+obtained the same shared point, $101C_1=(68,84)$. Comparing intermediate values helped
+rule out errors that could cancel each other out during decryption.
+
+\subsection{Additional Automated Tests}
+
+On both lecture curves over $\mathbb{F}_{23}$, we enumerated all points to check closure,
+commutativity and associativity. We also compared double-and-add with repeated addition
+for every point and each scalar from 0 to 46.
+
+We verified that the base point $G$ in the encryption example had order 129 by checking
+that $129G=O$ and that no smaller positive multiple of $G$ gave $O$. Keeping the same key
+and message, we then confirmed that decryption recovered $(112,26)$ for all 128 possible
+values of $k$.
+
+Lastly, we tested randomly generated keys and checked that the program rejected invalid
+inputs, including points outside the curve and private keys equal to 0 or 129. All the
+tests were successfully passed.
+
+\section{Performance Analysis}
+
+\subsection{Time per Operation}
+
+We measured the three operations on the lecture curve modulo 257 on our laptops. After 128
+warm-up calls per operation, we timed 30 batches of 512 calls each. Timing calls in
+batches reduced the effect of timer overhead. We divided each batch time by 512 to obtain
+the average time per call. The timings included input validation and excluded data
+preparation and result checks.
+
+\begin{table}[!ht]
+\caption{Time per call in microseconds across 30 batch averages}
+\label{tab:timing}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Operation & Median & 10th percentile & 90th percentile \\
+\midrule
+Key generation & 31.66 & 31.20 & 32.87 \\
+Encryption & 36.52 & 35.75 & 37.40 \\
+Decryption & 34.92 & 34.29 & 36.08 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Encryption took about 1.60~$\mu\mathrm{s}$ longer per point than decryption in these
+tests. It draws a fresh scalar and computes for both $kG$ and $kQ$ this is likely where
+the small increase in compute time comes from as decryption only computes once. All three
+operations also recompute the order of $G$ by repeated addition creating more
+computational requirements, computing it once then reusing it could be source of
+improvement.
+
+\clearpage
+
+\ECCplot{\callplot}{Median time per call. The error bars show the 10th and 90th percentiles of the batch averages.}
+
+\subsection{Effect of Workload Size}
+
+We varied the workload from 1 to 1,024 message points and repeated each measurement 30
+times. Increasing the workload from 256 to 1,024 points raised median encryption time from
+9.27 to 37.44~ms and decryption time from 8.88 to 35.77~ms. Both times roughly quadrupled
+as the number of points quadrupled, consistent with processing each point independently.
+
+\ECCplot{\workplot}{Median total time by number of message points. Both axes use logarithmic scales.}
+
+\section{Source Code}
+
+The source code, tests and benchmarks are on the \texttt{ecc} branch of our
+\href{https://github.com/blaisesocool/Blockchain_project1/tree/ecc/ECC}{\textcolor{enc}{GitHub repository}}.
+
+\section{Conclusion}
+
+The implementation successfully reproduced all the intermediate points from the lecture
+examples and decrypted back to the original message for all 128 valid values of $k$ with
+the key from the lecture slides. Encryption was measured to be the most computationally
+expensive operation this was expected, as encryption requires generating a random scalar
+and performing two scalar multiplications, where decryption only requires one to recover
+the original shared point.  Total processing time shows an approximately linear growth
+with the number of points used per workload again this was expected as each point is
+processed individually making it a relatively linear relationship. A possible improvement
+could be to validate the curve parameters once and reuse them across operations to be more
+efficient.
+
+\end{document}
