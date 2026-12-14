@@ -175,7 +175,7 @@ namespace rsa
         mpz_class p, q, phi;
         do {
             p = randomPrime(bits / 2);           // step 1: two large primes
-            q = randomPrime(bits / 2);
+            q = randomPrime((bits + 1) / 2);
             phi = (p - 1) * (q - 1);
         } while (p == q || rsa::gcd(e, phi) != 1);   // e must be relatively prime to phi(n)
 
