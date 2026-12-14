@@ -11,8 +11,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-PLOTS_DIR = Path(__file__).resolve().parent          # RSA/plots
-CSV_DIR = PLOTS_DIR.parent / "csv"                    # RSA/csv
+PLOTS_DIR = Path(__file__).resolve().parent
+CSV_DIR = PLOTS_DIR.parent / "csv"
 
 csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else CSV_DIR / "rsa_modpow.csv"
 with open(csv_path) as f:

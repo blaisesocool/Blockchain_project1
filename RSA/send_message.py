@@ -1,21 +1,3 @@
-"""Encrypt and sign a message for another student (assignment point 4).
-
-Same format as the message we received (see verify_received.py), so the receiver
-can check it the same way:
-    encryption : textbook RSA with THEIR public key, UTF-8 text -> big-endian integer m,
-                 c = m^e mod n  (the same math as rsa::encrypt in rsa.cpp)
-    signature  : RSASSA-PKCS1-v1_5 / SHA-256 with OUR private key,
-                 S = EM^d mod n with EM = 00 01 FF ... FF 00 || DigestInfo || SHA-256(m)
-
-The message must fit into one block (less than 128 bytes for a 1024-bit key).
-
-Usage (from the project root):
-    python3 RSA/send_message.py <name> "text"
-Reads  RSA/keys/received/<name>/public_key.txt   (the receiver's key)
-Writes RSA/keys/sent/<name>/message.txt, cipher.txt, signature.txt
-and prints a text that can be sent to the receiver.
-"""
-
 import hashlib
 import os
 import sys
@@ -56,7 +38,7 @@ def main():
     c = pow(m, e_recv, n_recv)
     s = sign_pkcs1_v15_sha256(message, d, n_mine)
 
-    # self-check: our own public key must verify the signature
+
     assert pow(s, e_mine, n_mine) % (1 << 256) == int.from_bytes(hashlib.sha256(message).digest(), "big")
 
     folder = os.path.join("RSA/keys/sent", name)

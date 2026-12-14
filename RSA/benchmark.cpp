@@ -1,15 +1,3 @@
-// RSA performance analysis (assignment point 6).
-//
-// For a fixed 1024-bit key and plaintext sizes 2^10 B ... 2^22 B we measure:
-//   - the time needed for encryption (rsa::encryptText: text -> blocks -> C = M^e mod n)
-//   - the size of the ciphertext
-//       * binary size : every block is a number < n, so it needs 128 bytes (1024 bits)
-//       * file size   : the decimal text format written by files::saveCipher
-//   - the time needed for decryption, which also checks that D(E(M)) == M
-//
-// Usage: ./rsa_bench [output.csv] [trials]
-//   Results go to RSA/csv/rsa_benchmark.csv by default (run from the project root); plot them with RSA/plots/plot_rsa.py.
-
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -25,9 +13,6 @@ using rsa::PublicKey;
 using rsa::PrivateKey;
 using Clock = chrono::steady_clock;
 
-// Random printable ASCII text. Printable characters are used on purpose: numberToText
-// drops leading zero bytes of a block, so arbitrary binary data with a 0x00 byte at the
-// start of a block would not survive a round trip (a limitation of the text encoding).
 string randomText(size_t size, mt19937& gen) {
     uniform_int_distribution<int> dist(32, 126);
     string s(size, ' ');
@@ -43,7 +28,7 @@ int main(int argc, char* argv[]) {
     string csvPath = argc > 1 ? argv[1] : "RSA/csv/rsa_benchmark.csv";
     int trials = argc > 2 ? max(1, atoi(argv[2])) : 5;
 
-    // Fixed seeds so that the key and the messages are the same in every run
+
     rsa::seedRandom(12345);
     mt19937 gen(42);
 
@@ -51,7 +36,7 @@ int main(int argc, char* argv[]) {
     PrivateKey priv;
     rsa::generateKeys(1024, pub, priv);
     size_t nBits = rsa::bitLength(pub.n);
-    size_t blockBytes = (nBits + 7) / 8;                    // 128 bytes per ciphertext block
+    size_t blockBytes = (nBits + 7) / 8;
 
     ofstream csv(csvPath);
     if (!csv) {
@@ -68,7 +53,7 @@ int main(int argc, char* argv[]) {
            "exp", "plain B", "blocks", "enc (s)", "MB/s", "us/block",
            "cipher bin", "cipher file", "x bin", "dec (s)", "ok");
 
-    // Warm-up, so the first measurement is not slowed down by cold caches
+
     rsa::encryptText(randomText(1024, gen), pub);
 
     bool allCorrect = true;
@@ -76,7 +61,7 @@ int main(int argc, char* argv[]) {
         size_t size = size_t(1) << exp;
         string msg = randomText(size, gen);
 
-        // Encryption: several trials, keep the median
+
         vector<double> times;
         vector<mpz_class> cipher;
         for (int t = 0; t < trials; t++) {
@@ -90,13 +75,13 @@ int main(int argc, char* argv[]) {
             median = (times[times.size() / 2 - 1] + times[times.size() / 2]) / 2.0;
         }
 
-        // Ciphertext size
+
         size_t blocks = cipher.size();
         size_t binBytes = blocks * blockBytes;
-        size_t fileBytes = 0;                                // decimal digits + '\n' per block
-        for (mpz_class& C : cipher) fileBytes += C.get_str().size() + 1;   // exactly what saveCipher writes
+        size_t fileBytes = 0;
+        for (mpz_class& C : cipher) fileBytes += C.get_str().size() + 1;
 
-        // Decryption once, to check correctness and compare with encryption time
+
         auto start = Clock::now();
         string decrypted = rsa::decryptText(cipher, priv);
         double decTime = secondsSince(start);

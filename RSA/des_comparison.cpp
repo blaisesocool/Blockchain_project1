@@ -211,7 +211,7 @@ int main(int argc, char** argv) {
         (mpz_sizeinbase(custom_public_key.n.get_mpz_t(), 2) + 7) / 8;
     Pkey library_key = generate_library_key();
     constexpr size_t max_oaep_plaintext =
-        256 - 2 * 32 - 2;  // 2048-bit RSA with SHA-256 OAEP
+        256 - 2 * 32 - 2;
     if (MESSAGE_BLOCK_BYTES > max_oaep_plaintext) {
         std::fprintf(stderr, "RSA plaintext chunk exceeds the OAEP limit\n");
         return 1;
@@ -316,7 +316,6 @@ int main(int argc, char** argv) {
     std::puts("Ciphertext sizes are binary bytes: RSA stores one full modulus "
               "block per 100-byte plaintext chunk; DES stores one 8-byte "
               "block per 8 plaintext bytes. OpenSSL uses 2048-bit RSA-OAEP "
-              "with SHA-256; the custom implementation is unpadded RSA and "
-              "is educational only. Times compare these implementations.");
+              "with SHA-256.");
     return 0;
 }

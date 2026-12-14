@@ -73,36 +73,18 @@ if (BUILD_RSA)
     add_executable(rsa RSA/main.cpp)
     target_link_libraries(rsa PRIVATE rsa_lib)
 
-    # Performance analysis (assignment point 6), plot with RSA/plot_rsa.py
-    add_executable(rsa_bench RSA/benchmark.cpp)
-    target_link_libraries(rsa_bench PRIVATE rsa_lib)
 
-    # Own modPow vs. GMP mpz_powm (supplement to point 6), plot with RSA/plots/plot_modpow.py
-    add_executable(rsa_modpow RSA/modpow_bench.cpp)
-    target_link_libraries(rsa_modpow PRIVATE rsa_lib)
-
-    # Cryptanalysis (assignment point 9), plot with RSA/plots/plot_crack.py
-    add_executable(rsa_crack RSA/crack.cpp)
-    target_link_libraries(rsa_crack PRIVATE rsa_lib)
-
-    # Comparison RSA vs DES (assignment point 7), plot with RSA/plots/plot_compare.py.
-    # The DES files are compiled in directly (not the des library), because this
-    # program may have to be x86_64 like GMP (see below).
-    add_executable(rsa_vs_des RSA/compare_des.cpp
-        des/des.cpp des/permute.cpp des/sbox.cpp des/pbox.cpp des/keys.cpp)
+    add_executable(rsa_vs_des
+            des/des.cpp des/permute.cpp des/sbox.cpp des/pbox.cpp des/keys.cpp)
     target_include_directories(rsa_vs_des PRIVATE des)
     target_link_libraries(rsa_vs_des PRIVATE rsa_lib)
 
-    # Educational trial-division attack against locally generated toy RSA keys.
     add_executable(rsa_factor_attack RSA/cryptoanalyze.cpp)
     target_link_libraries(rsa_factor_attack PRIVATE rsa_lib)
 
-    # Compare the educational RSA implementation with the DES block cipher.
     add_executable(rsa_des_comparison RSA/des_comparison.cpp)
     target_link_libraries(rsa_des_comparison PRIVATE rsa_lib des)
 
-    # Homebrew in /usr/local is the Intel one, so its GMP is x86_64 only.
-    # Build rsa for x86_64 too (runs through Rosetta on Apple Silicon).
     if (APPLE AND GMP_LIB MATCHES "^/usr/local/")
         set_target_properties(rsa_lib rsa rsa_bench rsa_factor_attack
                 PROPERTIES OSX_ARCHITECTURES x86_64)
@@ -110,7 +92,6 @@ if (BUILD_RSA)
     endif ()
 endif ()
 
-# ECC only needs the standard C++ library.
 add_library(ecc_math ECC/ecc.cpp)
 target_compile_features(ecc_math PUBLIC cxx_std_11)
 target_include_directories(ecc_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ECC)

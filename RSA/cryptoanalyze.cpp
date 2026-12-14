@@ -1,10 +1,3 @@
-// Educational trial-division attack against locally generated custom RSA keys.
-// The 70-bit cap is deliberate: this is not a tool for external or real RSA keys.
-//
-// Usage:
-//   ./rsa_factor_attack
-//   ./rsa_factor_attack --max-bits 64 --trials 3 --time-limit 2 --csv RSA/factor_results.csv
-
 #include <algorithm>
 #include <charconv>
 #include <chrono>
@@ -138,7 +131,7 @@ pair<mpz_class, mpz_class> factorByTrialDivision(const mpz_class& n,
     const uint64_t baseLimit = static_cast<uint64_t>(
         sqrt(static_cast<long double>(limit)));
 
-    // Sieve small primes, then use them to sieve bounded chunks up to sqrt(n).
+
     vector<bool> baseIsPrime(baseLimit + 1, true);
     if (!baseIsPrime.empty()) baseIsPrime[0] = false;
     if (baseIsPrime.size() > 1) baseIsPrime[1] = false;
@@ -268,7 +261,7 @@ void writeCsv(const string& path, const vector<Row>& rows) {
     }
 }
 
-} // namespace
+}
 
 int main(int argc, char* argv[]) {
     int startBits = 22;

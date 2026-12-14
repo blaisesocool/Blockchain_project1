@@ -11,8 +11,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-PLOTS_DIR = Path(__file__).resolve().parent          # RSA/plots
-CSV_DIR = PLOTS_DIR.parent / "csv"                    # RSA/csv
+PLOTS_DIR = Path(__file__).resolve().parent
+CSV_DIR = PLOTS_DIR.parent / "csv"
 
 csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else CSV_DIR / "rsa_crack.csv"
 with open(csv_path) as f:
@@ -24,7 +24,7 @@ low = [float(r["min_s"]) for r in rows]
 high = [float(r["max_s"]) for r in rows]
 tries = [int(r["median_tries"]) for r in rows]
 
-# Theory: worst case 2^(bits/2) / 2 tries, at the speed of the largest measured key
+
 ns_per_try = float(rows[-1]["ns_per_try"])
 theory_bits = list(range(4, 129, 4))
 theory = [2 ** (b / 2) / 2 * ns_per_try / 1e9 for b in theory_bits]

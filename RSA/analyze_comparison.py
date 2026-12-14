@@ -1,14 +1,3 @@
-"""Plot RSA/DES benchmark results and generate a LaTeX analysis.
-
-Run from the repository root:
-    python3 RSA/analyze_comparison.py
-
-Optional arguments:
-    python3 RSA/analyze_comparison.py path/to/results.csv --output-dir report
-
-Requires matplotlib (for example: python3 -m pip install matplotlib).
-"""
-
 import argparse
 import csv
 from pathlib import Path

@@ -1,32 +1,10 @@
-"""Decrypt a received message and verify its signature (assignment points 3 and 4).
-
-The other student encrypted with textbook RSA (UTF-8 text -> big-endian integer m,
-c = m^e mod n with OUR public key) and signed the plaintext with
-RSASSA-PKCS1-v1_5 / SHA-256 using THEIR private key. That is a different signature
-scheme than our own signature.cpp (which signs the raw block), so it is checked here.
-
-Verification (RFC 8017, section 8.2.2):
-    v  = S^e mod n_sender, written as k bytes (k = byte length of n_sender)
-    EM = 00 01 FF ... FF 00 || DigestInfo(SHA-256) || SHA-256(message)
-    the signature is valid if v == EM
-
-Files of one sender (same format as RSA/files.cpp, decimal numbers, one per line):
-    RSA/keys/received/<name>/cipher.txt       ciphertext block(s)
-    RSA/keys/received/<name>/signature.txt    signature S
-    RSA/keys/received/<name>/public_key.txt   e, n of the sender
-
-Usage (from the project root):
-    python3 RSA/verify_received.py [folder]          default folder: RSA/keys/received/xingran
-The decrypted text is also written to <folder>/message.txt.
-"""
-
 import hashlib
 import os
 import sys
 
 PRIVATE_KEY_FILE = "RSA/keys/private_key.txt"
 
-# DER encoding of the DigestInfo header for SHA-256 (RFC 8017, section 9.2, note 1)
+
 SHA256_DIGEST_INFO = bytes.fromhex("3031300d060960864801650304020105000420")
 
 
@@ -36,7 +14,6 @@ def read_numbers(filename):
 
 
 def decrypt(blocks, d, n):
-    """Textbook RSA, like rsa::decryptText: every block m = c^d mod n -> big-endian bytes."""
     data = b""
     for c in blocks:
         m = pow(c, d, n)
