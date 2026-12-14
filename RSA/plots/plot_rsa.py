@@ -1,7 +1,7 @@
 """Plots for the RSA performance analysis (assignment point 6).
 
-Usage: python3 RSA/plot_rsa.py [rsa_benchmark.csv]
-Writes <csv name>.png next to the CSV file.
+Usage: python3 RSA/plots/plot_rsa.py [csv file]
+Reads RSA/csv/rsa_benchmark.csv by default and writes RSA/plots/<csv name>.png.
 """
 import csv
 import sys
@@ -11,7 +11,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-csv_path = Path(sys.argv[1] if len(sys.argv) > 1 else "rsa_benchmark.csv")
+PLOTS_DIR = Path(__file__).resolve().parent          # RSA/plots
+CSV_DIR = PLOTS_DIR.parent / "csv"                    # RSA/csv
+
+csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else CSV_DIR / "rsa_benchmark.csv"
 with open(csv_path) as f:
     rows = list(csv.DictReader(f))
 
@@ -57,6 +60,6 @@ for a in ax.flat:
     a.legend()
 fig.suptitle("RSA, 1024-bit key, e = 65537, 100-byte plaintext blocks")
 plt.tight_layout()
-out = csv_path.with_suffix(".png")
+out = PLOTS_DIR / (csv_path.stem + ".png")
 plt.savefig(out, dpi=150)
 print(f"saved {out}")

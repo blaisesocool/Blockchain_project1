@@ -5,8 +5,8 @@
 
 // Saving and loading keys and ciphertexts (assignment point 3).
 // All numbers are written in decimal, one number per line.
-//   public_key.txt  : e, n   (this one goes on Moodle)
-//   private_key.txt : d, n   (keep this secret!)
+//   RSA/keys/public_key.txt  : e, n   (this one goes on Moodle)
+//   RSA/keys/private_key.txt : d, n   (keep this secret!)
 //   cipher file     : one encrypted block per line
 
 namespace files
@@ -15,8 +15,8 @@ namespace files
     using rsa::PublicKey;
     using rsa::PrivateKey;
 
-    const string PUBLIC_KEY_FILE  = "public_key.txt";
-    const string PRIVATE_KEY_FILE = "private_key.txt";
+    const string PUBLIC_KEY_FILE  = "RSA/keys/public_key.txt";
+    const string PRIVATE_KEY_FILE = "RSA/keys/private_key.txt";
 
     void saveKeys(PublicKey pub, PrivateKey priv);
 

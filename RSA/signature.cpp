@@ -15,16 +15,12 @@ namespace signature
 
     // S = M^d mod n  (with my private key)
     mpz_class sign(mpz_class M, PrivateKey priv) {
-        mpz_class S;
-        mpz_powm(S.get_mpz_t(), M.get_mpz_t(), priv.d.get_mpz_t(), priv.n.get_mpz_t());
-        return S;
+        return rsa::modPow(M, priv.d, priv.n);
     }
 
     // M = S^e mod n  (with the sender's public key)
     mpz_class unsign(mpz_class S, PublicKey pub) {
-        mpz_class M;
-        mpz_powm(M.get_mpz_t(), S.get_mpz_t(), pub.e.get_mpz_t(), pub.n.get_mpz_t());
-        return M;
+        return rsa::modPow(S, pub.e, pub.n);
     }
 
     vector<mpz_class> signAndEncrypt(string text, PrivateKey myPriv, PublicKey receiverPub) {
@@ -42,8 +38,7 @@ namespace signature
     // Check: a real block has at most 100 bytes, so M < 256^100. With a wrong key
     // or a changed message, M is a random big number and almost surely too large.
     bool decryptAndVerify(vector<mpz_class> blocks, PrivateKey myPriv, PublicKey senderPub, string& text) {
-        mpz_class maxBlock;
-        mpz_ui_pow_ui(maxBlock.get_mpz_t(), 256, rsa::BLOCK_SIZE);   // 256^100
+        mpz_class maxBlock = mpz_class(1) << (8 * rsa::BLOCK_SIZE);  // 256^100 = 2^800
 
         if (blocks.size() % 2 != 0) return false;                    // always pairs (high, low)
 

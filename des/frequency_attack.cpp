@@ -6,7 +6,7 @@
 //  3) des: count all 256 byte values and all 8-byte blocks of des_cipher.bin
 //     (uniform bytes? repeated blocks because of ECB?)
 // Writes frequencies.csv, chi_squared.csv and byte_frequencies.csv for the plots (des/frequency_plot.py).
-// Usage: ./frequency_attack   (run from the project folder, after ./caesar and ./des_file)
+// Usage: des/bin/frequency_attack   (run from the project folder, after des/bin/caesar and des/bin/des_file)
 
 #include <fstream>
 #include <iomanip>
@@ -130,7 +130,7 @@ int leastFrequent(int count[], int size) {
 int main()
 {
     // ---------- 1) Caesar ----------
-    string cipher = readFile("caesar_cipher.txt");
+    string cipher = readFile("des/data/caesar_cipher.txt");
     if (cipher == "") return 1;
 
     double caesarFreq[26];
@@ -150,7 +150,7 @@ int main()
     cout << "Decrypted text: " << plain.substr(0, 200) << endl;
 
     // ---------- 2) des: the same attack ----------
-    string des = readFile("des_cipher.bin");
+    string des = readFile("des/data/des_cipher.bin");
     if (des == "") return 1;
 
     double desFreq[26];
@@ -232,20 +232,20 @@ int main()
          << dec << setfill(' ') << " (" << topBlockCount << " times)" << endl;
 
     // ---------- results for the plots (frequency_plot.py) ----------
-    ofstream freqFile("frequencies.csv");
+    ofstream freqFile("des/data/frequencies.csv");
     freqFile << "letter,english,caesar,des" << endl;
     for (int i = 0; i < 26; i++) {
         freqFile << (char)('A' + i) << "," << ENGLISH[i] << ","
                  << caesarFreq[i] << "," << desFreq[i] << endl;
     }
 
-    ofstream chiFile("chi_squared.csv");
+    ofstream chiFile("des/data/chi_squared.csv");
     chiFile << "k,caesar,des" << endl;
     for (int k = 0; k < 26; k++) {
         chiFile << k << "," << caesarChi[k] << "," << desChi[k] << endl;
     }
 
-    ofstream byteFile("byte_frequencies.csv");
+    ofstream byteFile("des/data/byte_frequencies.csv");
     byteFile << "byte,des" << endl;
     for (int i = 0; i < 256; i++) {
         byteFile << i << "," << 100.0 * byteCount[i] / nBytes << endl;
@@ -279,7 +279,7 @@ int main()
          << setw(20) << (to_string(usedValues) + " of 256") << " |" << right << endl;
     cout << "| Blocks total/different | " << setw(17) << left << "-" << " | "
          << setw(20) << (to_string(nBlocks) + " / " + to_string(differentBlocks)) << " |" << right << endl;
-    cout << endl << "Saved frequencies.csv, chi_squared.csv and byte_frequencies.csv" << endl;
+    cout << endl << "Saved frequencies.csv, chi_squared.csv and byte_frequencies.csv in des/data" << endl;
 
     return 0;
 }

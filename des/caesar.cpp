@@ -1,6 +1,6 @@
 // Encrypts a text file with the Caesar cipher (k = 4) for the frequency analysis (task 6).
-// Usage: ./caesar                              (uses the files below)
-//        ./caesar <input.txt> <output.txt>     (other files)
+// Usage: des/bin/caesar                              (uses the files below)
+//        des/bin/caesar <input.txt> <output.txt>     (other files)
 
 #include <fstream>
 #include <iostream>
@@ -34,9 +34,9 @@ string caesarDecrypt(string text, int k) {
 
 int main(int argc, char** argv)
 {
-    // default: the English text in the project folder (run from the project folder)
-    string inputFile  = "The Free Rangers - Altsheler (bereinigt).txt";
-    string outputFile = "caesar_cipher.txt";
+    // default: the English text in des/data (run from the project folder)
+    string inputFile  = "des/data/The Free Rangers - Altsheler (bereinigt).txt";
+    string outputFile = "des/data/caesar_cipher.txt";
 
     if (argc == 3) {
         inputFile  = argv[1];

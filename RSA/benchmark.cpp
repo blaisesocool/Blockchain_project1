@@ -8,7 +8,7 @@
 //   - the time needed for decryption, which also checks that D(E(M)) == M
 //
 // Usage: ./rsa_bench [output.csv] [trials]
-//   Results go to rsa_benchmark.csv by default; plot them with RSA/plot_rsa.py.
+//   Results go to RSA/csv/rsa_benchmark.csv by default (run from the project root); plot them with RSA/plots/plot_rsa.py.
 
 #include <algorithm>
 #include <chrono>
@@ -40,7 +40,7 @@ double secondsSince(Clock::time_point start) {
 }
 
 int main(int argc, char* argv[]) {
-    string csvPath = argc > 1 ? argv[1] : "rsa_benchmark.csv";
+    string csvPath = argc > 1 ? argv[1] : "RSA/csv/rsa_benchmark.csv";
     int trials = argc > 2 ? max(1, atoi(argv[2])) : 5;
 
     // Fixed seeds so that the key and the messages are the same in every run
@@ -50,7 +50,7 @@ int main(int argc, char* argv[]) {
     PublicKey pub;
     PrivateKey priv;
     rsa::generateKeys(1024, pub, priv);
-    size_t nBits = mpz_sizeinbase(pub.n.get_mpz_t(), 2);
+    size_t nBits = rsa::bitLength(pub.n);
     size_t blockBytes = (nBits + 7) / 8;                    // 128 bytes per ciphertext block
 
     ofstream csv(csvPath);
@@ -91,7 +91,7 @@ int main(int argc, char* argv[]) {
         size_t blocks = cipher.size();
         size_t binBytes = blocks * blockBytes;
         size_t fileBytes = 0;                                // decimal digits + '\n' per block
-        for (mpz_class& C : cipher) fileBytes += mpz_sizeinbase(C.get_mpz_t(), 10) + 1;
+        for (mpz_class& C : cipher) fileBytes += C.get_str().size() + 1;   // exactly what saveCipher writes
 
         // Decryption once, to check correctness and compare with encryption time
         auto start = Clock::now();
